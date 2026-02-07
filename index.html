@@ -1,861 +1,1716 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>InferBot: El Detective de Historias</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <style>
-    @keyframes bounce-slow {
-      0%, 100% { transform: translateY(0); }
-      50% { transform: translateY(-10px); }
-    }
-    @keyframes pulse-ring {
-      0% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.5); }
-      70% { box-shadow: 0 0 0 10px rgba(59, 130, 246, 0); }
-      100% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0); }
-    }
-    .animate-bounce-slow { animation: bounce-slow 1s ease-in-out infinite; }
-    .animate-pulse-ring { animation: pulse-ring 1.5s ease-in-out infinite; }
-    .dropdown-option:hover { background-color: var(--hover-color); color: white; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>InferBot: El Detective de Historias</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg-primary: #0f0f1a;
+  --bg-card: #1a1a2e;
+  --bg-card-hover: #222240;
+  --accent-1: #ff6b9d;
+  --accent-2: #c471f5;
+  --accent-3: #48c6ef;
+  --accent-4: #6dd5ed;
+  --accent-5: #ffd93d;
+  --text-primary: #f0f0f5;
+  --text-secondary: #a0a0c0;
+  --success: #4ade80;
+  --error: #f87171;
+  --warning: #fbbf24;
+  --border-glow: rgba(196, 113, 245, 0.3);
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  font-family: 'Quicksand', sans-serif;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: 
+    radial-gradient(ellipse at 20% 20%, rgba(196,113,245,0.08) 0%, transparent 50%),
+    radial-gradient(ellipse at 80% 80%, rgba(72,198,239,0.06) 0%, transparent 50%),
+    radial-gradient(ellipse at 50% 50%, rgba(255,107,157,0.04) 0%, transparent 50%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+h1, h2, h3, h4 { font-family: 'Fredoka', sans-serif; }
+
+.app-container {
+  position: relative;
+  z-index: 1;
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 20px;
+}
+
+/* HEADER */
+.game-header {
+  text-align: center;
+  padding: 30px 20px 20px;
+  position: relative;
+}
+
+.game-header h1 {
+  font-size: 2.2rem;
+  background: linear-gradient(135deg, var(--accent-1), var(--accent-2), var(--accent-3));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin-bottom: 4px;
+}
+
+.game-header .subtitle {
+  color: var(--text-secondary);
+  font-size: 0.95rem;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+/* GLOBAL PROGRESS */
+.global-progress {
+  background: var(--bg-card);
+  border-radius: 16px;
+  padding: 16px 24px;
+  margin: 16px 0;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  border: 1px solid rgba(255,255,255,0.05);
+}
+
+.global-progress .stars {
+  font-size: 1.4rem;
+  display: flex;
+  gap: 2px;
+}
+
+.global-progress .bar-wrap {
+  flex: 1;
+  height: 10px;
+  background: rgba(255,255,255,0.06);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.global-progress .bar-fill {
+  height: 100%;
+  border-radius: 10px;
+  background: linear-gradient(90deg, var(--accent-1), var(--accent-2), var(--accent-3));
+  transition: width 0.6s ease;
+  box-shadow: 0 0 12px rgba(196,113,245,0.4);
+}
+
+.global-progress .label {
+  font-weight: 700;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 0.95rem;
+  min-width: 60px;
+  text-align: right;
+}
+
+/* WORLD SELECTOR */
+.world-selector {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin: 20px 0;
+}
+
+.world-btn {
+  background: var(--bg-card);
+  border: 2px solid rgba(255,255,255,0.06);
+  border-radius: 16px;
+  padding: 18px 12px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.world-btn::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  border-radius: 16px 16px 0 0;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.world-btn:hover::before, .world-btn.active::before { opacity: 1; }
+
+.world-btn.locked {
+  opacity: 0.4;
+  cursor: not-allowed;
+  filter: grayscale(0.5);
+}
+
+.world-btn .world-icon { font-size: 2rem; margin-bottom: 6px; display: block; }
+.world-btn .world-name { font-family: 'Fredoka', sans-serif; font-size: 0.85rem; font-weight: 600; }
+.world-btn .world-progress { font-size: 0.7rem; color: var(--text-secondary); margin-top: 4px; }
+.world-btn .lock-icon { font-size: 1.2rem; display: block; margin-top: 4px; }
+
+.world-btn:nth-child(1)::before { background: linear-gradient(90deg, #a8e6cf, #88d8b0); }
+.world-btn:nth-child(2)::before { background: linear-gradient(90deg, #ffd3b6, #ffaaa5); }
+.world-btn:nth-child(3)::before { background: linear-gradient(90deg, #a0c4ff, #bdb2ff); }
+.world-btn:nth-child(4)::before { background: linear-gradient(90deg, #ffc6ff, #ff6b9d); }
+.world-btn:nth-child(5)::before { background: linear-gradient(90deg, #ffd93d, #ff6b6b); }
+
+.world-btn.active {
+  border-color: var(--accent-2);
+  background: var(--bg-card-hover);
+  box-shadow: 0 0 20px rgba(196,113,245,0.15);
+}
+
+/* GAME AREA */
+.game-area { margin-top: 20px; }
+
+.level-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.level-title {
+  font-family: 'Fredoka', sans-serif;
+  font-size: 1.3rem;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.level-badge {
+  background: linear-gradient(135deg, var(--accent-2), var(--accent-3));
+  color: white;
+  font-size: 0.7rem;
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.difficulty-dots {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.difficulty-dots span {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.1);
+  transition: background 0.3s;
+}
+
+.difficulty-dots span.filled { background: var(--accent-5); box-shadow: 0 0 6px rgba(255,217,61,0.5); }
+
+/* STORY CARD */
+.story-card {
+  background: var(--bg-card);
+  border-radius: 20px;
+  padding: 28px;
+  border: 1px solid rgba(255,255,255,0.06);
+  margin-bottom: 20px;
+  position: relative;
+  overflow: hidden;
+}
+
+.story-card::after {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--accent-1), var(--accent-2), var(--accent-3));
+}
+
+.story-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.75rem;
+  color: var(--accent-3);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  margin-bottom: 14px;
+}
+
+.story-emoji-row {
+  text-align: center;
+  font-size: 1.8rem;
+  margin-bottom: 16px;
+  letter-spacing: 6px;
+  opacity: 0.9;
+}
+
+.story-text {
+  font-size: 1.05rem;
+  line-height: 1.8;
+  color: var(--text-primary);
+  position: relative;
+}
+
+.story-text p {
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  border-left: 3px solid transparent;
+}
+
+.story-text p:hover {
+  background: rgba(196,113,245,0.06);
+  border-left-color: var(--accent-2);
+}
+
+.story-text p.highlight {
+  background: rgba(196,113,245,0.1);
+  border-left-color: var(--accent-2);
+}
+
+.listen-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: linear-gradient(135deg, var(--accent-2), var(--accent-3));
+  color: white;
+  border: none;
+  padding: 8px 18px;
+  border-radius: 30px;
+  cursor: pointer;
+  font-family: 'Quicksand', sans-serif;
+  font-weight: 600;
+  font-size: 0.85rem;
+  margin-bottom: 16px;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.listen-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 16px rgba(196,113,245,0.3);
+}
+
+/* INFERBOT QUESTION */
+.inferbot-question {
+  background: linear-gradient(135deg, rgba(196,113,245,0.08), rgba(72,198,239,0.08));
+  border: 1px solid rgba(196,113,245,0.2);
+  border-radius: 20px;
+  padding: 24px;
+  margin-bottom: 20px;
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.bot-avatar {
+  width: 56px; height: 56px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, var(--accent-2), var(--accent-3));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.6rem;
+  flex-shrink: 0;
+  box-shadow: 0 4px 16px rgba(196,113,245,0.3);
+}
+
+.bot-text h4 {
+  color: var(--accent-3);
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  margin-bottom: 6px;
+}
+
+.bot-text .question {
+  font-size: 1.1rem;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--text-primary);
+}
+
+.bot-text .instruction {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  margin-top: 6px;
+}
+
+/* CODE BUILDER */
+.code-builder {
+  background: var(--bg-card);
+  border-radius: 20px;
+  padding: 24px;
+  border: 1px solid rgba(255,255,255,0.06);
+  margin-bottom: 20px;
+}
+
+.code-builder-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 1rem;
+  font-weight: 600;
+  margin-bottom: 18px;
+  color: var(--accent-5);
+}
+
+.blocks-container {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: stretch;
+}
+
+.block-slot {
+  flex: 1;
+  min-width: 180px;
+  position: relative;
+}
+
+.block-label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  margin-bottom: 6px;
+  color: var(--text-secondary);
+}
+
+.block-select {
+  width: 100%;
+  background: rgba(255,255,255,0.04);
+  border: 2px solid rgba(255,255,255,0.08);
+  border-radius: 12px;
+  padding: 12px 14px;
+  color: var(--text-primary);
+  font-family: 'Quicksand', sans-serif;
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23a0a0c0' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+}
+
+.block-select:hover { border-color: var(--accent-2); }
+.block-select:focus { outline: none; border-color: var(--accent-2); box-shadow: 0 0 12px rgba(196,113,245,0.2); }
+
+.block-select.correct { border-color: var(--success); background: rgba(74,222,128,0.06); }
+.block-select.incorrect { border-color: var(--error); background: rgba(248,113,113,0.06); }
+
+.block-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent-2);
+  font-size: 1.2rem;
+  padding-top: 22px;
+  flex-shrink: 0;
+}
+
+/* EXECUTE BUTTON */
+.execute-btn {
+  width: 100%;
+  padding: 16px;
+  border: none;
+  border-radius: 14px;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 1.1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: linear-gradient(135deg, var(--accent-2), var(--accent-3));
+  color: white;
+  box-shadow: 0 4px 20px rgba(196,113,245,0.3);
+}
+
+.execute-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 28px rgba(196,113,245,0.4);
+}
+
+.execute-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* FEEDBACK */
+.feedback-area {
+  margin-top: 16px;
+  border-radius: 16px;
+  padding: 20px;
+  display: none;
+  animation: slideUp 0.4s ease;
+}
+
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.feedback-area.show { display: block; }
+
+.feedback-area.correct {
+  background: rgba(74,222,128,0.08);
+  border: 1px solid rgba(74,222,128,0.2);
+}
+
+.feedback-area.incorrect {
+  background: rgba(248,113,113,0.08);
+  border: 1px solid rgba(248,113,113,0.2);
+}
+
+.feedback-area .fb-icon { font-size: 2rem; margin-bottom: 8px; }
+.feedback-area .fb-title { font-family: 'Fredoka'; font-size: 1.1rem; font-weight: 600; margin-bottom: 4px; }
+.feedback-area .fb-msg { color: var(--text-secondary); font-size: 0.9rem; line-height: 1.5; }
+
+.next-btn {
+  margin-top: 14px;
+  padding: 10px 28px;
+  border: none;
+  border-radius: 30px;
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 600;
+  font-size: 0.95rem;
+  cursor: pointer;
+  background: linear-gradient(135deg, var(--accent-2), var(--accent-3));
+  color: white;
+  transition: all 0.2s;
+}
+
+.next-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 16px rgba(196,113,245,0.3); }
+
+/* WORLD COMPLETE */
+.world-complete {
+  display: none;
+  text-align: center;
+  padding: 40px 20px;
+  animation: slideUp 0.5s ease;
+}
+
+.world-complete.show { display: block; }
+
+.world-complete .trophy { font-size: 4rem; margin-bottom: 16px; }
+
+.world-complete h2 {
+  font-size: 1.8rem;
+  background: linear-gradient(135deg, var(--accent-5), var(--accent-1));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  margin-bottom: 8px;
+}
+
+.world-complete .msg { color: var(--text-secondary); font-size: 1rem; line-height: 1.6; max-width: 500px; margin: 0 auto 24px; }
+
+.achievements {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+  margin-bottom: 24px;
+}
+
+.achievement {
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 12px;
+  padding: 10px 16px;
+  font-size: 0.85rem;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.achievement .check { color: var(--success); }
+
+.continue-btn {
+  padding: 14px 36px;
+  border: none;
+  border-radius: 30px;
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 600;
+  font-size: 1.05rem;
+  cursor: pointer;
+  background: linear-gradient(135deg, var(--accent-5), var(--accent-1));
+  color: #1a1a2e;
+  transition: all 0.2s;
+  box-shadow: 0 4px 20px rgba(255,217,61,0.3);
+}
+
+.continue-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 28px rgba(255,217,61,0.4); }
+
+/* WELCOME SCREEN */
+.welcome-screen {
+  text-align: center;
+  padding: 60px 20px;
+}
+
+.welcome-screen .robot { font-size: 5rem; margin-bottom: 16px; animation: float 3s ease-in-out infinite; }
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+
+.welcome-screen h2 {
+  font-size: 1.6rem;
+  margin-bottom: 12px;
+}
+
+.welcome-screen p {
+  color: var(--text-secondary);
+  max-width: 500px;
+  margin: 0 auto 24px;
+  line-height: 1.6;
+}
+
+.start-btn {
+  padding: 14px 40px;
+  border: none;
+  border-radius: 30px;
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 700;
+  font-size: 1.1rem;
+  cursor: pointer;
+  background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+  color: white;
+  box-shadow: 0 4px 24px rgba(255,107,157,0.4);
+  transition: all 0.3s;
+}
+
+.start-btn:hover { transform: translateY(-3px); box-shadow: 0 8px 32px rgba(255,107,157,0.5); }
+
+/* LEVEL DOTS */
+.level-dots {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.level-dot {
+  width: 12px; height: 12px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.08);
+  transition: all 0.3s;
+}
+
+.level-dot.completed { background: var(--success); box-shadow: 0 0 8px rgba(74,222,128,0.4); }
+.level-dot.current { background: var(--accent-2); box-shadow: 0 0 8px rgba(196,113,245,0.5); transform: scale(1.2); }
+
+/* GAME COMPLETE */
+.game-complete-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(15,15,26,0.95);
+  z-index: 100;
+  align-items: center;
+  justify-content: center;
+  animation: fadeIn 0.5s ease;
+}
+
+.game-complete-overlay.show { display: flex; }
+
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+.game-complete-content {
+  text-align: center;
+  padding: 40px;
+  max-width: 550px;
+}
+
+.game-complete-content .mega-trophy { font-size: 5rem; margin-bottom: 16px; }
+
+.game-complete-content h1 {
+  font-size: 2.4rem;
+  background: linear-gradient(135deg, var(--accent-5), var(--accent-1), var(--accent-2));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  margin-bottom: 12px;
+}
+
+.game-complete-content p {
+  color: var(--text-secondary);
+  font-size: 1.1rem;
+  line-height: 1.7;
+  margin-bottom: 24px;
+}
+
+.confetti { position: fixed; pointer-events: none; z-index: 101; }
+
+/* HINT BUTTON */
+.hint-btn {
+  background: rgba(255,217,61,0.1);
+  border: 1px solid rgba(255,217,61,0.2);
+  color: var(--accent-5);
+  padding: 6px 14px;
+  border-radius: 20px;
+  cursor: pointer;
+  font-family: 'Quicksand', sans-serif;
+  font-weight: 600;
+  font-size: 0.8rem;
+  transition: all 0.2s;
+}
+
+.hint-btn:hover { background: rgba(255,217,61,0.15); }
+
+.hint-text {
+  display: none;
+  margin-top: 10px;
+  padding: 12px 16px;
+  background: rgba(255,217,61,0.06);
+  border-left: 3px solid var(--accent-5);
+  border-radius: 0 10px 10px 0;
+  font-size: 0.9rem;
+  color: var(--accent-5);
+  animation: slideUp 0.3s ease;
+}
+
+.hint-text.show { display: block; }
+
+/* RESPONSIVE */
+@media (max-width: 600px) {
+  .game-header h1 { font-size: 1.6rem; }
+  .blocks-container { flex-direction: column; }
+  .block-arrow { transform: rotate(90deg); padding: 0; }
+  .world-selector { grid-template-columns: repeat(3, 1fr); }
+  .inferbot-question { flex-direction: column; align-items: center; text-align: center; }
+  .story-card { padding: 20px; }
+}
+
+/* Particles */
+.particle {
+  position: fixed;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.15;
+  animation: drift 20s linear infinite;
+}
+
+@keyframes drift {
+  0% { transform: translateY(100vh) rotate(0deg); }
+  100% { transform: translateY(-100px) rotate(720deg); }
+}
+</style>
 </head>
-<body class="min-h-screen bg-gradient-to-br from-amber-50 via-orange-50 to-yellow-50">
-  <div id="app" class="p-4">
-    <div class="max-w-5xl mx-auto">
+<body>
 
-      <!-- Header -->
-      <div id="header" class="bg-white rounded-2xl shadow-lg p-4 mb-4 flex flex-wrap items-center justify-between gap-4">
-        <div class="flex items-center gap-4">
-          <div class="bg-purple-100 rounded-full px-4 py-1 text-purple-700 font-bold text-sm">
-            <span id="world-emoji">🌸</span> Mundo 1: <span id="world-name">El Jardín</span>
-          </div>
-          <div class="text-gray-600 font-medium">
-            Nivel <span id="level-number">1-1</span>: <span id="level-title">El Dibujo Secreto</span>
-          </div>
-        </div>
-        <div id="level-selector" class="flex items-center gap-2 bg-white rounded-full px-4 py-2 shadow-md">
-          <!-- Level buttons generated by JS -->
-        </div>
-      </div>
+<div class="app-container" id="app"></div>
 
-      <!-- Main content -->
-      <div class="grid lg:grid-cols-3 gap-4 mb-4">
-
-        <!-- Story panel -->
-        <div class="lg:col-span-2 bg-white rounded-2xl shadow-lg p-6">
-          <div class="flex items-center gap-2 mb-4">
-            <span class="text-2xl">📖</span>
-            <h2 class="text-xl font-bold text-gray-800">El Cuento</h2>
-            <button id="listen-btn" onclick="toggleReadStory()" class="ml-auto bg-blue-100 hover:bg-blue-200 text-blue-700 px-3 py-1 rounded-full text-sm flex items-center gap-1 transition-colors">
-              🔊 Escuchar
-            </button>
-          </div>
-
-          <div class="bg-gradient-to-br from-amber-50 to-orange-50 rounded-xl p-5 border-2 border-amber-200">
-            <!-- Illustration -->
-            <div class="flex justify-center mb-4">
-              <div id="illustration" class="bg-white rounded-xl p-4 shadow-inner inline-flex items-center gap-2 text-2xl">
-                👧🎨 → 👀👨 → 🙈📄
-              </div>
-            </div>
-
-            <div id="story-paragraphs" class="space-y-3 text-gray-800 leading-relaxed">
-              <!-- Paragraphs generated by JS -->
-            </div>
-
-            <p class="text-xs text-gray-500 mt-3 text-center">
-              💡 Haz clic en "Escuchar" para oír el cuento, o en cualquier párrafo para resaltarlo
-            </p>
-          </div>
-        </div>
-
-        <!-- InferBot panel -->
-        <div class="bg-gradient-to-br from-purple-100 to-indigo-100 rounded-2xl shadow-lg p-6 flex flex-col items-center">
-          <div id="inferbot-avatar" class="relative transition-transform duration-300">
-            <div class="w-20 h-24 bg-gradient-to-b from-purple-400 to-purple-600 rounded-t-3xl rounded-b-xl relative shadow-lg">
-              <div class="absolute top-3 left-0 right-0 flex justify-center gap-3">
-                <div id="eye-left" class="w-5 h-5 bg-cyan-300 rounded-full flex items-center justify-center text-xs shadow-inner">◉</div>
-                <div id="eye-right" class="w-5 h-5 bg-cyan-300 rounded-full flex items-center justify-center text-xs shadow-inner">◉</div>
-              </div>
-              <div class="absolute top-12 left-0 right-0 flex justify-center">
-                <div id="mouth" class="w-8 h-4 bg-cyan-300 rounded-full flex items-center justify-center text-sm">─</div>
-              </div>
-              <div class="absolute -top-3 left-1/2 transform -translate-x-1/2 w-3 h-6 bg-purple-300 rounded-full"></div>
-              <div class="absolute -left-2 top-10 w-4 h-8 bg-purple-500 rounded-full"></div>
-              <div class="absolute -right-2 top-10 w-4 h-8 bg-purple-500 rounded-full"></div>
-            </div>
-            <div class="text-center mt-1 text-xs font-bold text-purple-700">InferBot</div>
-          </div>
-
-          <div class="mt-4 bg-white rounded-xl p-4 shadow-inner w-full">
-            <div class="text-sm text-gray-600 mb-2 font-medium">InferBot pregunta:</div>
-            <p id="bot-question" class="text-gray-800 font-medium leading-relaxed">
-              "¿Por qué María escondió su dibujo cuando llegó papá?"
-            </p>
-          </div>
-
-          <div class="mt-4 text-xs text-purple-600 text-center">
-            ¡Ayúdame a entender usando los bloques de abajo!
-          </div>
-        </div>
-      </div>
-
-      <!-- Code building area -->
-      <div class="bg-white rounded-2xl shadow-lg p-6 mb-4">
-        <div class="flex items-center gap-2 mb-4">
-          <span class="text-2xl">🧱</span>
-          <h2 class="text-xl font-bold text-gray-800">Construye tu Código</h2>
-        </div>
-
-        <div class="bg-gray-50 rounded-xl p-4 border-2 border-dashed border-gray-300">
-          <div class="flex flex-wrap items-start justify-center gap-2">
-
-            <!-- PISTA block -->
-            <div class="flex flex-col items-center">
-              <div class="bg-blue-500 text-white px-3 py-1 rounded-t-lg text-sm font-bold shadow-md">🔍 PISTA</div>
-              <div class="relative w-full min-w-48 block-slot" data-type="pista">
-                <div id="slot-pista" onclick="openDropdown('pista')" class="bg-white border-4 border-gray-300 rounded-lg p-3 min-h-16 cursor-pointer transition-all hover:shadow-md flex items-center justify-center text-center">
-                  <span class="text-gray-400 text-sm">Haz clic para elegir</span>
-                </div>
-                <div id="dropdown-pista" class="hidden absolute top-full left-0 right-0 z-10 mt-1 bg-white rounded-lg shadow-xl border-2 border-gray-200 overflow-hidden">
-                  <!-- Options generated by JS -->
-                </div>
-              </div>
-            </div>
-
-            <div class="flex items-center justify-center px-2 text-2xl text-gray-400 font-bold self-center mt-6">→</div>
-
-            <!-- SIGNIFICA block -->
-            <div class="flex flex-col items-center">
-              <div class="bg-green-500 text-white px-3 py-1 rounded-t-lg text-sm font-bold shadow-md">💭 SIGNIFICA QUE</div>
-              <div class="relative w-full min-w-48 block-slot" data-type="significa">
-                <div id="slot-significa" onclick="openDropdown('significa')" class="bg-white border-4 border-gray-300 rounded-lg p-3 min-h-16 cursor-pointer transition-all hover:shadow-md flex items-center justify-center text-center">
-                  <span class="text-gray-400 text-sm">Haz clic para elegir</span>
-                </div>
-                <div id="dropdown-significa" class="hidden absolute top-full left-0 right-0 z-10 mt-1 bg-white rounded-lg shadow-xl border-2 border-gray-200 overflow-hidden">
-                </div>
-              </div>
-            </div>
-
-            <div class="flex items-center justify-center px-2 text-2xl text-gray-400 font-bold self-center mt-6">→</div>
-
-            <!-- PORQUE block -->
-            <div class="flex flex-col items-center">
-              <div class="bg-pink-500 text-white px-3 py-1 rounded-t-lg text-sm font-bold shadow-md">❤️ PORQUE</div>
-              <div class="relative w-full min-w-48 block-slot" data-type="porque">
-                <div id="slot-porque" onclick="openDropdown('porque')" class="bg-white border-4 border-gray-300 rounded-lg p-3 min-h-16 cursor-pointer transition-all hover:shadow-md flex items-center justify-center text-center">
-                  <span class="text-gray-400 text-sm">Haz clic para elegir</span>
-                </div>
-                <div id="dropdown-porque" class="hidden absolute top-full left-0 right-0 z-10 mt-1 bg-white rounded-lg shadow-xl border-2 border-gray-200 overflow-hidden">
-                </div>
-              </div>
-            </div>
-
-            <div class="flex items-center justify-center px-2 text-2xl text-gray-400 font-bold self-center mt-6">→</div>
-
-            <!-- ENTONCES block -->
-            <div class="flex flex-col items-center">
-              <div class="bg-orange-500 text-white px-3 py-1 rounded-t-lg text-sm font-bold shadow-md">⚡ ENTONCES</div>
-              <div class="relative w-full min-w-48 block-slot" data-type="entonces">
-                <div id="slot-entonces" onclick="openDropdown('entonces')" class="bg-white border-4 border-gray-300 rounded-lg p-3 min-h-16 cursor-pointer transition-all hover:shadow-md flex items-center justify-center text-center">
-                  <span class="text-gray-400 text-sm">Haz clic para elegir</span>
-                </div>
-                <div id="dropdown-entonces" class="hidden absolute top-full left-0 right-0 z-10 mt-1 bg-white rounded-lg shadow-xl border-2 border-gray-200 overflow-hidden">
-                </div>
-              </div>
-            </div>
-
-          </div>
-        </div>
-
-        <!-- Execute button -->
-        <div class="flex justify-center mt-6">
-          <button id="execute-btn" onclick="executeCode()" disabled class="px-8 py-4 rounded-full text-xl font-bold shadow-lg transform transition-all bg-gray-300 text-gray-500 cursor-not-allowed">
-            ▶️ EJECUTAR CÓDIGO
-          </button>
-        </div>
-
-        <p id="execute-hint" class="text-center text-gray-500 mt-3 text-sm">
-          Selecciona una opción en cada bloque para ejecutar
-        </p>
-      </div>
-
-      <!-- Progress indicator -->
-      <div class="bg-white rounded-xl p-4 shadow-md">
-        <div class="flex items-center justify-between mb-2">
-          <span class="text-sm font-medium text-gray-600">Progreso del Mundo 1</span>
-          <span id="progress-text" class="text-sm text-purple-600 font-bold">0/5</span>
-        </div>
-        <div class="w-full bg-gray-200 rounded-full h-3">
-          <div id="progress-bar" class="bg-gradient-to-r from-purple-500 to-pink-500 h-3 rounded-full transition-all duration-500" style="width: 0%"></div>
-        </div>
-      </div>
-    </div>
+<div class="game-complete-overlay" id="gameCompleteOverlay">
+  <div class="game-complete-content">
+    <div class="mega-trophy">🏆✨🎓</div>
+    <h1>¡Maestro de Inferencias!</h1>
+    <p>Has completado todos los mundos. Ahora eres un verdadero detective de historias que puede leer entre líneas, descubrir emociones ocultas y entender lo que los personajes no dicen con palabras.</p>
+    <button class="start-btn" onclick="resetGame()">🔄 Jugar de nuevo</button>
   </div>
+</div>
 
-  <!-- Execution Modal -->
-  <div id="execution-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-    <div class="bg-gradient-to-br from-purple-100 to-blue-100 rounded-2xl p-8 max-w-lg shadow-2xl">
-      <div class="text-center mb-6">
-        <div class="text-2xl mb-2">🤖</div>
-        <div class="text-lg font-bold text-purple-700">Ejecutando código...</div>
-      </div>
-      <div id="execution-steps" class="space-y-3">
-        <!-- Steps generated by JS -->
-      </div>
-      <div id="execution-progress" class="mt-4 text-center text-gray-500 text-sm">
-        Procesando inferencia 0/4...
-      </div>
-    </div>
-  </div>
-
-  <!-- Result Modal -->
-  <div id="result-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-    <div id="result-content" class="rounded-2xl p-6 max-w-md shadow-2xl">
-      <!-- Content generated by JS -->
-    </div>
-  </div>
-
-  <!-- World Complete Modal -->
-  <div id="world-complete-modal" class="hidden fixed inset-0 bg-gradient-to-br from-purple-600 via-pink-500 to-orange-400 flex items-center justify-center z-50 p-4">
-    <div class="bg-white rounded-3xl p-8 max-w-lg shadow-2xl text-center">
-      <div class="text-6xl mb-4">🏆</div>
-      <h1 class="text-3xl font-bold text-purple-700 mb-2">¡FELICIDADES!</h1>
-      <h2 class="text-xl text-gray-600 mb-4">Completaste el Mundo 1: El Jardín</h2>
-      <div class="flex justify-center gap-1 mb-6">
-        <span class="text-4xl">⭐</span>
-        <span class="text-4xl">⭐</span>
-        <span class="text-4xl">⭐</span>
-        <span class="text-4xl">⭐</span>
-        <span class="text-4xl">⭐</span>
-      </div>
-      <div class="bg-purple-50 rounded-xl p-4 mb-6">
-        <div class="w-16 h-20 bg-gradient-to-b from-purple-400 to-purple-600 rounded-t-2xl rounded-b-lg mx-auto relative">
-          <div class="absolute top-2 left-0 right-0 flex justify-center gap-2">
-            <div class="w-4 h-4 bg-cyan-300 rounded-full flex items-center justify-center text-xs">◠</div>
-            <div class="w-4 h-4 bg-cyan-300 rounded-full flex items-center justify-center text-xs">◠</div>
-          </div>
-          <div class="absolute top-8 left-0 right-0 flex justify-center">
-            <div class="w-6 h-3 bg-cyan-300 rounded-full flex items-center justify-center text-xs">◡</div>
-          </div>
-        </div>
-        <p class="text-purple-700 mt-4 text-sm">
-          "¡Increíble, amigo humano! Ahora entiendo mucho mejor los sentimientos
-          y las intenciones de los personajes. ¡Gracias por enseñarme a leer entre líneas!"
-        </p>
-      </div>
-      <div class="bg-green-100 rounded-xl p-4 mb-6 text-left">
-        <h3 class="font-bold text-green-700 mb-2">🎖️ Logros desbloqueados:</h3>
-        <ul class="text-sm text-green-600 space-y-1">
-          <li>✅ Detector de Emociones</li>
-          <li>✅ Lector de Intenciones</li>
-          <li>✅ Descifrador de Secretos</li>
-        </ul>
-      </div>
-      <button onclick="restartGame()" class="bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 text-white font-bold py-3 px-8 rounded-full text-lg shadow-lg transform hover:scale-105 transition-all">
-        🔄 Jugar de nuevo
-      </button>
-      <p class="text-gray-400 text-xs mt-4">
-        En el juego completo: Desbloquearías el Mundo 2: La Escuela
-      </p>
-    </div>
-  </div>
-
-  <script>
-    // Game Data
-    const LEVELS = [
+<script>
+// ======================= GAME DATA =======================
+const WORLDS = [
+  {
+    id: 1,
+    name: "El Jardín",
+    icon: "🌸",
+    theme: "Emociones y Sentimientos",
+    color: "#a8e6cf",
+    achievements: ["Detector de Emociones", "Lector de Intenciones", "Descifrador de Secretos"],
+    botMsg: "¡Aprendí a detectar emociones y sentimientos ocultos en las historias!",
+    levels: [
       {
-        id: 1,
         title: "El Dibujo Secreto",
-        level: "1-1",
-        world: "El Jardín",
-        worldEmoji: "🌸",
-        paragraphs: [
-          "María estaba muy concentrada dibujando en su cuarto. Usaba todos sus colores favoritos y sonreía mientras trabajaba.",
-          "De pronto, escuchó los pasos de papá acercándose.",
-          "Rápidamente, María volteó la hoja y se sentó encima del dibujo.",
-          "—¿Qué haces, hija? —preguntó papá.",
-          "—¡Nada! Solo... descansando —dijo María con una sonrisita."
+        emojis: "👧🎨 → 👀👨 → 🙈📄",
+        story: [
+          "María pasó toda la tarde pintando con muchos colores. Usó sus crayones favoritos: el rojo, el amarillo y el rosa.",
+          "Cuando escuchó los pasos de papá acercándose, rápidamente puso el papel debajo de su almohada.",
+          "Al día siguiente era el cumpleaños de papá. María se despertó muy temprano con una gran sonrisa."
         ],
-        illustration: "👧🎨 → 👀👨 → 🙈📄",
         question: "¿Por qué María escondió su dibujo cuando llegó papá?",
+        hint: "Piensa en qué día era al siguiente y por qué usó tantos colores bonitos.",
         blocks: {
-          pista: [
-            { id: "p1", text: "María escondió el dibujo cuando llegó papá", correct: true },
-            { id: "p2", text: "María usaba sus colores favoritos", correct: false },
-            { id: "p3", text: "María estaba en su cuarto", correct: false }
-          ],
-          significa: [
-            { id: "s1", text: "El dibujo es un secreto para papá", correct: true },
-            { id: "s2", text: "María no sabe dibujar bien", correct: false },
-            { id: "s3", text: "A María no le gusta su papá", correct: false }
-          ],
-          porque: [
-            { id: "q1", text: "No quiere que papá lo vea todavía", correct: true },
-            { id: "q2", text: "Está muy aburrida", correct: false },
-            { id: "q3", text: "Tiene mucho sueño", correct: false }
-          ],
-          entonces: [
-            { id: "e1", text: "Probablemente es un regalo sorpresa", correct: true },
-            { id: "e2", text: "María va a romper el dibujo", correct: false },
-            { id: "e3", text: "Papá se va a enojar mucho", correct: false }
-          ]
+          pista: ["María escondió el dibujo rápidamente", "María usó colores oscuros", "María estaba triste"],
+          significa: ["Quería que fuera una sorpresa", "No le gustó su dibujo", "Tenía miedo de papá"],
+          porque: ["Al día siguiente era el cumpleaños de papá", "Papá no la dejaba pintar", "Era muy tarde"],
+          entonces: ["El dibujo era un regalo secreto", "María rompió el dibujo", "Papá se enojó"]
         },
-        successMessage: "¡OOOH! ¡Ya entiendo! María no escondió el dibujo porque fuera malo... ¡Lo escondió porque es una SORPRESA para papá! Por eso sonreía y usaba sus colores favoritos. ¡Los humanos son muy creativos con sus secretos buenos!"
+        correct: [0, 0, 0, 0],
+        explanation: "¡Correcto! María estaba preparando un regalo de cumpleaños para su papá. Por eso usó colores bonitos y lo escondió: ¡quería que fuera una sorpresa!"
       },
       {
-        id: 2,
-        title: "El Perrito Nuevo",
-        level: "1-2",
-        world: "El Jardín",
-        worldEmoji: "🌸",
-        paragraphs: [
-          "Lucas llegó corriendo del parque. Tenía las mejillas rojas y los ojos muy brillantes.",
-          "—¡Mamá, mamá! —gritó emocionado— ¡En el parque hay un perrito perdido! No tiene collar y está temblando.",
-          "—Oh, pobrecito —dijo mamá.",
-          "Lucas la miró con ojos muy grandes y juntó las manos.",
-          "—Está solito, mamá. Muy solito. Y yo tengo espacio en mi cuarto..."
+        title: "El Gato Perdido",
+        emojis: "🐱❌ → 👦😢 → 🌧️🏠",
+        story: [
+          "Tomás llamaba a Michi por toda la casa, mirando debajo de las camas y detrás de las cortinas.",
+          "Se sentó en las escaleras del patio con los ojos rojos. Afuera, las nubes se ponían cada vez más oscuras.",
+          "Cuando empezó a llover, Tomás dejó la puerta del patio abierta y puso un plato de comida junto a ella."
         ],
-        illustration: "🏃👦 → 🐕😢 → 👀🙏",
-        question: "¿Qué quiere Lucas realmente cuando le cuenta a mamá sobre el perrito?",
+        question: "¿Por qué Tomás dejó la puerta abierta cuando empezó a llover?",
+        hint: "¿Qué haría un gatito cuando empieza a llover afuera?",
         blocks: {
-          pista: [
-            { id: "p1", text: "Lucas dice que el perrito está solo y él tiene espacio", correct: true },
-            { id: "p2", text: "Lucas llegó corriendo del parque", correct: false },
-            { id: "p3", text: "El perrito no tiene collar", correct: false }
-          ],
-          significa: [
-            { id: "s1", text: "Lucas quiere quedarse con el perrito", correct: true },
-            { id: "s2", text: "Lucas tiene miedo del perrito", correct: false },
-            { id: "s3", text: "Lucas quiere ir al parque otra vez", correct: false }
-          ],
-          porque: [
-            { id: "q1", text: "Espera que mamá diga que sí a adoptarlo", correct: true },
-            { id: "q2", text: "No le gustan los animales", correct: false },
-            { id: "q3", text: "Quiere que mamá vaya al parque", correct: false }
-          ],
-          entonces: [
-            { id: "e1", text: "Lucas está pidiendo permiso sin decirlo directamente", correct: true },
-            { id: "e2", text: "Lucas va a olvidarse del perrito", correct: false },
-            { id: "e3", text: "Mamá se va a enojar con Lucas", correct: false }
-          ]
+          pista: ["Tomás dejó la puerta abierta y puso comida", "Tomás cerró todas las ventanas", "A Tomás le gusta la lluvia"],
+          significa: ["Esperaba que Michi volviera solo", "Se le olvidó cerrarla", "Quería mojarse"],
+          porque: ["Pensó que la lluvia haría volver al gato", "Quería que entrara aire fresco", "Estaba distraído"],
+          entonces: ["Tomás extrañaba mucho a su gato", "No le importaba Michi", "Tomás salió a jugar"]
         },
-        successMessage: "¡Ajá! Lucas no solo está contando una historia... ¡está pidiendo permiso para adoptar al perrito! Dice que 'tiene espacio en su cuarto' para que mamá entienda que él puede cuidarlo. ¡Qué listo! Los humanos a veces piden cosas sin decirlas directamente."
+        correct: [0, 0, 0, 0],
+        explanation: "Tomás esperaba que con la lluvia y el olor a comida, Michi buscara refugio y volviera a casa. Sus ojos rojos muestran que estaba muy triste y preocupado."
       },
       {
-        id: 3,
-        title: "La Tarea Difícil",
-        level: "1-3",
-        world: "El Jardín",
-        worldEmoji: "🌸",
-        paragraphs: [
-          "Sofía miraba su cuaderno de matemáticas. Había borrado tantas veces que el papel tenía un agujero.",
-          "Suspiró muy fuerte. Luego suspiró otra vez, más fuerte.",
-          "Su hermano mayor, Pablo, estaba leyendo en el sofá.",
-          "Sofía miró a Pablo. Suspiró OTRA vez. Pablo siguió leyendo.",
-          "—¡Estas divisiones son IMPOSIBLES! —dijo Sofía muy alto, mirando hacia Pablo."
+        title: "La Abuela Jardinera",
+        emojis: "👵🌻 → 🤧💊 → 👧🌱",
+        story: [
+          "La abuela Rosa cuidaba su jardín todos los días. Sus rosas eran las más bonitas del vecindario.",
+          "Esta semana, la abuela no ha salido al jardín. Sofía la escucha toser desde su cuarto.",
+          "Sofía se levantó temprano, se puso los guantes de la abuela y empezó a regar todas las plantas."
         ],
-        illustration: "📝😫 → 😤😤😤 → 👀📚",
-        question: "¿Por qué Sofía suspira tan fuerte y habla de las divisiones mirando a Pablo?",
+        question: "¿Por qué Sofía se puso los guantes de la abuela y regó las plantas?",
+        hint: "¿Por qué la abuela no ha podido salir al jardín?",
         blocks: {
-          pista: [
-            { id: "p1", text: "Sofía suspira mirando a Pablo y dice que es imposible", correct: true },
-            { id: "p2", text: "Sofía tiene un cuaderno de matemáticas", correct: false },
-            { id: "p3", text: "Pablo está leyendo en el sofá", correct: false }
-          ],
-          significa: [
-            { id: "s1", text: "Sofía quiere que Pablo le ayude", correct: true },
-            { id: "s2", text: "Sofía quiere estar sola", correct: false },
-            { id: "s3", text: "A Sofía le gustan las matemáticas", correct: false }
-          ],
-          porque: [
-            { id: "q1", text: "Espera que Pablo note que necesita ayuda", correct: true },
-            { id: "q2", text: "Le molesta el ruido de Pablo", correct: false },
-            { id: "q3", text: "Quiere que Pablo se vaya", correct: false }
-          ],
-          entonces: [
-            { id: "e1", text: "Sofía pide ayuda de forma indirecta", correct: true },
-            { id: "e2", text: "Sofía va a romper su cuaderno", correct: false },
-            { id: "e3", text: "Pablo está enojado con Sofía", correct: false }
-          ]
+          pista: ["La abuela no ha salido y Sofía la escucha toser", "La abuela no quiere regar", "Sofía quiere jugar con tierra"],
+          significa: ["La abuela está enferma y no puede cuidar el jardín", "La abuela se fue de viaje", "Sofía está aburrida"],
+          porque: ["Sofía quiere cuidar lo que su abuela ama", "Sofía quiere tener su propio jardín", "Alguien se lo pidió"],
+          entonces: ["Sofía cuida a su abuela ayudándola con el jardín", "Sofía quiere las flores para ella", "La abuela se enojará"]
         },
-        successMessage: "¡Exacto! Sofía no le dice a Pablo 'ayúdame', pero hace mucho ruido y lo mira para que él se dé cuenta solo. ¡Es una forma indirecta de pedir ayuda! A veces los humanos esperan que otros entiendan lo que necesitan sin decirlo con palabras."
+        correct: [0, 0, 0, 0],
+        explanation: "¡Excelente! Sofía se dio cuenta de que la abuela estaba enferma por la tos. Decidió cuidar el jardín porque sabe cuánto lo ama su abuela. ¡Eso es amor y empatía!"
       },
       {
-        id: 4,
-        title: "El Partido Importante",
-        level: "1-4",
-        world: "El Jardín",
-        worldEmoji: "🌸",
-        paragraphs: [
-          "Era el día del partido de fútbol de Diego. El más importante del año.",
-          "Diego se puso los zapatos muy lento. Luego se los quitó. Se los volvió a poner.",
-          "—¿Ya estás listo? —preguntó papá.",
-          "Diego miró sus zapatos.",
-          "—Sí... bueno... ¿tú crees que vamos a ganar? ¿Y si me equivoco? Hay mucha gente..."
+        title: "La Lonchera Vacía",
+        emojis: "👦🍱 → 🏫🍎 → 👫😊",
+        story: [
+          "Pedro siempre trae una lonchera muy grande a la escuela, aunque él come muy poco.",
+          "A la hora del recreo, Pedro se sienta junto a Luis, que nunca trae comida.",
+          "Pedro abre su lonchera y dice: \"Mi mamá se equivocó y puso comida de más. ¿Me ayudas a comerla?\""
         ],
-        illustration: "⚽🏆 → 👟😰 → 🤔💭",
-        question: "¿Cómo se siente Diego realmente sobre el partido?",
+        question: "¿Realmente la mamá de Pedro se equivocó al poner mucha comida?",
+        hint: "¿Por qué Pedro siempre se sienta junto a Luis, que nunca trae comida?",
         blocks: {
-          pista: [
-            { id: "p1", text: "Diego se pone los zapatos muy lento y pregunta qué pasa si se equivoca", correct: true },
-            { id: "p2", text: "Es el partido más importante", correct: false },
-            { id: "p3", text: "Papá le pregunta si está listo", correct: false }
-          ],
-          significa: [
-            { id: "s1", text: "Diego está nervioso por el partido", correct: true },
-            { id: "s2", text: "Diego está muy emocionado", correct: false },
-            { id: "s3", text: "Diego no quiere jugar fútbol nunca más", correct: false }
-          ],
-          porque: [
-            { id: "q1", text: "Tiene miedo de cometer errores frente a todos", correct: true },
-            { id: "q2", text: "Sus zapatos le quedan pequeños", correct: false },
-            { id: "q3", text: "No le gusta su papá", correct: false }
-          ],
-          entonces: [
-            { id: "e1", text: "Necesita que alguien lo anime y le dé confianza", correct: true },
-            { id: "e2", text: "Diego no va a ir al partido", correct: false },
-            { id: "e3", text: "Diego está completamente tranquilo", correct: false }
-          ]
+          pista: ["Pedro trae mucha comida pero come poco", "Pedro come muchísimo", "A Pedro no le gusta la comida"],
+          significa: ["La comida extra es para compartir con Luis", "Su mamá no sabe cocinar", "Pedro no tiene hambre"],
+          porque: ["Pedro sabe que Luis no tiene comida y quiere ayudarlo", "Pedro es desordenado", "Luis no le cae bien"],
+          entonces: ["Pedro inventa una excusa para compartir sin que Luis se sienta mal", "Pedro es mentiroso", "La mamá sí se equivocó"]
         },
-        successMessage: "¡Muy bien! Diego no dice 'tengo miedo', pero sus acciones lo muestran: se pone los zapatos lento, pregunta muchas cosas... ¡Está nervioso! A veces los humanos no dicen cómo se sienten, pero sus acciones nos dan pistas."
+        correct: [0, 0, 0, 0],
+        explanation: "¡Muy bien! Pedro inventó la excusa de que su mamá se equivocó para compartir comida con Luis sin hacerlo sentir incómodo. Eso demuestra sensibilidad y generosidad."
       },
       {
-        id: 5,
-        title: "La Fiesta Sorpresa",
-        level: "1-5",
-        world: "El Jardín",
-        worldEmoji: "🌸",
-        paragraphs: [
-          "Era el cumpleaños de mamá. Toda la familia estaba escondida en la sala oscura.",
-          "Cuando mamá abrió la puerta, todos gritaron: ¡SORPRESA!",
-          "Mamá se llevó las manos a la cara. Sus ojos se llenaron de agua.",
-          "—¡Oh! —dijo mamá con voz temblorosa— ¡Qué... qué... no puedo creerlo!",
-          "Luego abrazó a todos muy, muy fuerte."
+        title: "La Estrella en la Ventana",
+        emojis: "👧⭐ → 🪟🌙 → 💌✈️",
+        story: [
+          "Cada noche, Valentina pega una estrella de papel en su ventana antes de dormir.",
+          "En su mesa tiene una foto de un señor con uniforme de piloto que le sonríe.",
+          "Valentina le dice a la estrella: \"Para que papá sepa dónde estoy cuando vuele sobre nuestra casa.\""
         ],
-        illustration: "🎂🙈 → 🎉😲 → 😭🤗",
-        question: "¿Por qué mamá tiene los ojos con agua y voz temblorosa? ¿Está triste?",
+        question: "¿Por qué Valentina pega estrellas en su ventana cada noche?",
+        hint: "¿Dónde está el papá de Valentina y qué trabajo tiene?",
         blocks: {
-          pista: [
-            { id: "p1", text: "Mamá llora pero luego abraza a todos muy fuerte", correct: true },
-            { id: "p2", text: "Toda la familia estaba escondida", correct: false },
-            { id: "p3", text: "La sala estaba oscura", correct: false }
-          ],
-          significa: [
-            { id: "s1", text: "Mamá está muy feliz y emocionada", correct: true },
-            { id: "s2", text: "Mamá está triste por la sorpresa", correct: false },
-            { id: "s3", text: "Mamá tiene miedo de la oscuridad", correct: false }
-          ],
-          porque: [
-            { id: "q1", text: "A veces lloramos de felicidad cuando algo nos emociona mucho", correct: true },
-            { id: "q2", text: "No le gustan las fiestas", correct: false },
-            { id: "q3", text: "Quería estar sola", correct: false }
-          ],
-          entonces: [
-            { id: "e1", text: "Son lágrimas de alegría, no de tristeza", correct: true },
-            { id: "e2", text: "La fiesta fue un error", correct: false },
-            { id: "e3", text: "Mamá va a enojarse con todos", correct: false }
-          ]
+          pista: ["Valentina pega estrellas y tiene foto de un piloto", "A Valentina le gustan las estrellas", "Valentina quiere decorar"],
+          significa: ["Su papá es piloto y viaja mucho", "Le gustan las manualidades", "Tiene miedo a la oscuridad"],
+          porque: ["Extraña a su papá y quiere sentirse conectada con él", "Quiere que entre más luz", "Es una tarea del colegio"],
+          entonces: ["Las estrellas son su forma de decirle a papá que lo ama", "Solo le gusta decorar", "Valentina está enojada"]
         },
-        successMessage: "¡Excelente descubrimiento! Mamá llora, pero NO está triste... ¡está TAN feliz que llora de emoción! Esto es importante: a veces las mismas acciones (como llorar) pueden significar cosas muy diferentes. ¡Los humanos son complicados pero fascinantes!"
+        correct: [0, 0, 0, 0],
+        explanation: "¡Perfecto! El papá de Valentina es piloto y viaja mucho. Ella pega estrellas en la ventana como una forma tierna de sentirse más cerca de él. Extrañar a alguien nos hace buscar formas de mantenernos conectados."
       }
-    ];
-
-    const BLOCK_CONFIG = {
-      pista: { label: "🔍 PISTA", color: "bg-blue-500", borderColor: "border-blue-600", hoverColor: "#3b82f6" },
-      significa: { label: "💭 SIGNIFICA QUE", color: "bg-green-500", borderColor: "border-green-600", hoverColor: "#22c55e" },
-      porque: { label: "❤️ PORQUE", color: "bg-pink-500", borderColor: "border-pink-600", hoverColor: "#ec4899" },
-      entonces: { label: "⚡ ENTONCES", color: "bg-orange-500", borderColor: "border-orange-600", hoverColor: "#f97316" }
-    };
-
-    // Game State
-    let currentLevelIndex = 0;
-    let completedLevels = [];
-    let selections = { pista: null, significa: null, porque: null, entonces: null };
-    let isReading = false;
-    let readingParagraph = -1;
-    let highlightedParagraph = null;
-
-    // Initialize game
-    function init() {
-      renderLevel();
-      renderLevelSelector();
-      updateProgress();
-    }
-
-    function renderLevel() {
-      const level = LEVELS[currentLevelIndex];
-
-      // Update header
-      document.getElementById('world-emoji').textContent = level.worldEmoji;
-      document.getElementById('world-name').textContent = level.world;
-      document.getElementById('level-number').textContent = level.level;
-      document.getElementById('level-title').textContent = level.title;
-
-      // Update illustration
-      document.getElementById('illustration').textContent = level.illustration;
-
-      // Update story paragraphs
-      const storyContainer = document.getElementById('story-paragraphs');
-      storyContainer.innerHTML = level.paragraphs.map((p, idx) => `
-        <p class="p-2 rounded-lg transition-all cursor-pointer hover:bg-yellow-100 paragraph"
-           data-index="${idx}" onclick="highlightParagraph(${idx})">
-          ${p}
-        </p>
-      `).join('');
-
-      // Update question
-      document.getElementById('bot-question').textContent = `"${level.question}"`;
-
-      // Update block options
-      ['pista', 'significa', 'porque', 'entonces'].forEach(type => {
-        const dropdown = document.getElementById(`dropdown-${type}`);
-        dropdown.innerHTML = level.blocks[type].map(opt => `
-          <div class="p-3 cursor-pointer text-sm transition-colors border-b last:border-b-0 dropdown-option"
-               style="--hover-color: ${BLOCK_CONFIG[type].hoverColor}"
-               onclick="selectOption('${type}', '${opt.id}', '${opt.text.replace(/'/g, "\\'")}', ${opt.correct})">
-            ${opt.text}
-          </div>
-        `).join('');
-
-        // Reset slot
-        const slot = document.getElementById(`slot-${type}`);
-        slot.innerHTML = '<span class="text-gray-400 text-sm">Haz clic para elegir</span>';
-        slot.className = 'bg-white border-4 border-gray-300 rounded-lg p-3 min-h-16 cursor-pointer transition-all hover:shadow-md flex items-center justify-center text-center';
-      });
-
-      // Reset selections
-      selections = { pista: null, significa: null, porque: null, entonces: null };
-      updateExecuteButton();
-      setBotMood('curious');
-    }
-
-    function renderLevelSelector() {
-      const container = document.getElementById('level-selector');
-      container.innerHTML = LEVELS.map((level, idx) => {
-        const isCompleted = completedLevels.includes(level.id);
-        const isCurrent = currentLevelIndex === idx;
-        const isLocked = idx > Math.max(...completedLevels, 0);
-
-        let classes = 'w-8 h-8 rounded-full font-bold text-sm transition-all ';
-        if (isCurrent) classes += 'bg-purple-500 text-white ring-2 ring-purple-300';
-        else if (isCompleted) classes += 'bg-green-500 text-white cursor-pointer hover:bg-green-600';
-        else if (isLocked) classes += 'bg-gray-100 text-gray-300 cursor-not-allowed';
-        else classes += 'bg-gray-200 text-gray-600 cursor-pointer hover:bg-gray-300';
-
-        const content = isCompleted ? '✓' : isLocked ? '🔒' : (idx + 1);
-        const onclick = !isLocked ? `onclick="selectLevel(${idx})"` : '';
-
-        return `<button class="${classes}" ${onclick}>${content}</button>`;
-      }).join('');
-    }
-
-    function selectLevel(idx) {
-      if (idx > Math.max(...completedLevels, 0)) return;
-      stopReading();
-      currentLevelIndex = idx;
-      renderLevel();
-      renderLevelSelector();
-    }
-
-    function highlightParagraph(idx) {
-      const paragraphs = document.querySelectorAll('.paragraph');
-      paragraphs.forEach((p, i) => {
-        if (i === idx && highlightedParagraph !== idx) {
-          p.classList.add('bg-yellow-200', 'shadow-md');
-          p.classList.remove('hover:bg-yellow-100');
-        } else {
-          p.classList.remove('bg-yellow-200', 'shadow-md');
-          p.classList.add('hover:bg-yellow-100');
-        }
-      });
-      highlightedParagraph = highlightedParagraph === idx ? null : idx;
-    }
-
-    function openDropdown(type) {
-      // Close all other dropdowns first
-      ['pista', 'significa', 'porque', 'entonces'].forEach(t => {
-        if (t !== type) {
-          document.getElementById(`dropdown-${t}`).classList.add('hidden');
-        }
-      });
-      document.getElementById(`dropdown-${type}`).classList.toggle('hidden');
-    }
-
-    function selectOption(type, id, text, correct) {
-      selections[type] = { id, text, correct };
-
-      const slot = document.getElementById(`slot-${type}`);
-      slot.innerHTML = `<span class="text-sm font-medium text-gray-800">${text}</span>`;
-      slot.classList.remove('border-gray-300');
-      slot.classList.add(BLOCK_CONFIG[type].borderColor);
-
-      document.getElementById(`dropdown-${type}`).classList.add('hidden');
-
-      setBotMood('thinking');
-      setTimeout(() => setBotMood('curious'), 1000);
-
-      updateExecuteButton();
-    }
-
-    function updateExecuteButton() {
-      const allSelected = Object.values(selections).every(s => s !== null);
-      const btn = document.getElementById('execute-btn');
-      const hint = document.getElementById('execute-hint');
-
-      if (allSelected) {
-        btn.disabled = false;
-        btn.className = 'px-8 py-4 rounded-full text-xl font-bold shadow-lg transform transition-all bg-gradient-to-r from-green-500 to-emerald-500 text-white hover:scale-105 hover:shadow-xl animate-pulse';
-        hint.classList.add('hidden');
-      } else {
-        btn.disabled = true;
-        btn.className = 'px-8 py-4 rounded-full text-xl font-bold shadow-lg transform transition-all bg-gray-300 text-gray-500 cursor-not-allowed';
-        hint.classList.remove('hidden');
+    ]
+  },
+  {
+    id: 2,
+    name: "La Escuela",
+    icon: "🏫",
+    theme: "Causa y Consecuencia",
+    color: "#ffd3b6",
+    achievements: ["Pensador Lógico", "Detective de Causas", "Predictor de Consecuencias"],
+    botMsg: "¡Ahora puedo entender por qué pasan las cosas y qué podría pasar después!",
+    levels: [
+      {
+        title: "El Examen Sorpresa",
+        emojis: "📝😱 → 👧😌 → 👦😰",
+        story: [
+          "La maestra anunció un examen sorpresa de matemáticas. Todos en el salón se pusieron nerviosos.",
+          "Carla sacó su cuaderno tranquilamente y empezó a escribir con una sonrisa pequeña.",
+          "Diego, que se sienta atrás, cerró los ojos y apretó las manos. Ayer había jugado videojuegos toda la tarde en vez de hacer la tarea."
+        ],
+        question: "¿Por qué Carla y Diego reaccionaron de formas tan diferentes ante el examen sorpresa?",
+        hint: "Piensa en qué hizo cada uno el día anterior.",
+        blocks: {
+          pista: ["Carla está tranquila, Diego está nervioso", "Ambos están felices", "A ninguno le importa"],
+          significa: ["Carla estaba preparada y Diego no", "Carla copió las respuestas", "Diego es más inteligente"],
+          porque: ["Carla había estudiado, Diego jugó videojuegos en vez de estudiar", "Diego está enfermo", "Carla siempre tiene suerte"],
+          entonces: ["Estar preparado da confianza, no prepararse causa ansiedad", "Los exámenes son injustos", "Diego siempre saca buenas notas"]
+        },
+        correct: [0, 0, 0, 0],
+        explanation: "¡Exacto! La reacción de cada uno fue consecuencia de lo que hicieron antes. Carla se preparó y está tranquila. Diego jugó en vez de estudiar y ahora siente la consecuencia."
+      },
+      {
+        title: "La Planta Olvidada",
+        emojis: "🌱💧 → ☀️🏖️ → 🥀😔",
+        story: [
+          "El curso tenía una planta que todos cuidaban por turnos. Esta semana le tocaba al grupo de Mateo.",
+          "Pero era la semana antes de vacaciones y todos estaban emocionados planeando sus viajes.",
+          "Cuando volvieron de vacaciones, la planta estaba marchita y con las hojas caídas. Mateo se quedó mirándola sin decir nada."
+        ],
+        question: "¿Por qué la planta estaba marchita cuando volvieron de vacaciones?",
+        hint: "¿Qué necesita una planta para vivir y quién debía cuidarla?",
+        blocks: {
+          pista: ["La planta se marchitó durante las vacaciones", "Alguien la rompió", "Hacía mucho frío"],
+          significa: ["Nadie la regó porque todos se olvidaron", "La planta era vieja", "Llovió mucho"],
+          porque: ["Estaban tan emocionados por las vacaciones que olvidaron su responsabilidad", "A Mateo no le gustan las plantas", "La maestra la escondió"],
+          entonces: ["No cumplir con las responsabilidades tiene consecuencias reales", "Las vacaciones son malas", "Las plantas no importan"]
+        },
+        correct: [0, 0, 0, 0],
+        explanation: "¡Bien razonado! La emoción por las vacaciones hizo que el grupo olvidara su responsabilidad. La consecuencia fue que la planta se marchitó. Las acciones (o la falta de ellas) siempre tienen consecuencias."
+      },
+      {
+        title: "El Partido Decisivo",
+        emojis: "⚽🏆 → 🤕😤 → 🤝👏",
+        story: [
+          "Era la final del campeonato escolar. El equipo de Andrés iba perdiendo 2-1 en el último minuto.",
+          "Andrés tenía la pelota y podía tirar al arco, pero vio que su compañero Julio estaba mejor posicionado, aunque habían discutido esa mañana.",
+          "Andrés le pasó la pelota a Julio. Julio anotó el gol del empate. Al terminar, Andrés y Julio se dieron la mano sonriendo."
+        ],
+        question: "¿Por qué Andrés le pasó la pelota a Julio aunque estaban peleados?",
+        hint: "¿Qué era más importante: ganar el partido o seguir enojado?",
+        blocks: {
+          pista: ["Andrés pasó la pelota a Julio que estaba mejor posicionado", "Andrés no sabe tirar al arco", "Julio le pidió la pelota"],
+          significa: ["Puso el bien del equipo por encima de su enojo personal", "No quería anotar él", "Tenía miedo de fallar"],
+          porque: ["Entendió que ganar el campeonato era más importante que la pelea", "No le importaba el partido", "La maestra se lo ordenó"],
+          entonces: ["Su decisión madura logró el empate y reconcilió su amistad", "Julio se puso más enojado", "Perdieron el partido"]
+        },
+        correct: [0, 0, 0, 0],
+        explanation: "¡Excelente inferencia! Andrés demostró madurez al poner al equipo primero. La consecuencia fue doble: lograron el empate y además se reconciliaron. A veces hacer lo correcto resuelve más de un problema."
+      },
+      {
+        title: "La Mochila Pesada",
+        emojis: "🎒📚 → 😓🏃 → 📖💡",
+        story: [
+          "Lucía siempre carga una mochila enorme llena de libros, aunque sus compañeros solo traen lo necesario para el día.",
+          "Un día, la maestra pidió información sobre volcanes para una tarea sorpresa. Nadie tenía nada... excepto Lucía.",
+          "Lucía sacó de su mochila un libro de ciencias naturales, una enciclopedia y hasta un mapa de volcanes. Todos la miraron asombrados."
+        ],
+        question: "¿Por qué Lucía siempre carga tantos libros en su mochila?",
+        hint: "¿Qué pasó cuando necesitaron información inesperadamente?",
+        blocks: {
+          pista: ["Lucía carga muchos libros y siempre tiene lo que se necesita", "Lucía no puede dejarlos en casa", "A Lucía le duele la espalda"],
+          significa: ["Le gusta estar preparada para cualquier situación", "No tiene estante en casa", "Los trae por obligación"],
+          porque: ["Sabe que el conocimiento puede ser útil en cualquier momento", "Sus papás la obligan", "Quiere presumir"],
+          entonces: ["Su preparación la convirtió en el recurso más valioso del salón", "Sus compañeros se burlaron", "La maestra la regañó"]
+        },
+        correct: [0, 0, 0, 0],
+        explanation: "¡Muy bien pensado! Lucía demuestra que prepararse de más puede parecer exagerado, pero cuando surge la necesidad, quien está preparado tiene la ventaja. ¡La preparación es la causa del éxito!"
+      },
+      {
+        title: "El Jardín Comunitario",
+        emojis: "🏘️🌿 → 🗑️😠 → 🌺🤝",
+        story: [
+          "El terreno baldío del vecindario estaba lleno de basura. Los vecinos se quejaban pero nadie hacía nada.",
+          "Un domingo, doña Carmen salió sola con una pala y empezó a limpiar. Los vecinos la miraban desde sus ventanas.",
+          "Al rato, uno trajo bolsas de basura. Después otro llegó con semillas. Para el final del día, había quince personas trabajando juntas."
+        ],
+        question: "¿Por qué los vecinos salieron a ayudar si antes nadie hacía nada?",
+        hint: "¿Qué cambió cuando doña Carmen empezó a trabajar sola?",
+        blocks: {
+          pista: ["Doña Carmen empezó sola y poco a poco los demás se unieron", "Alguien los obligó", "Les pagaron"],
+          significa: ["El ejemplo de una persona motivó a las demás", "Todos ya tenían planes de hacerlo", "Les daba vergüenza no ayudar"],
+          porque: ["Ver a alguien actuar inspiró a otros a dejar de solo quejarse", "Era un día aburrido", "El alcalde los llamó"],
+          entonces: ["Una sola acción puede causar un efecto en cadena positivo", "Nada cambió", "Los vecinos se pelearon"]
+        },
+        correct: [0, 0, 0, 0],
+        explanation: "¡Perfecto! El ejemplo de doña Carmen fue la causa que desencadenó la reacción de todos. A veces solo se necesita que una persona dé el primer paso para que muchos la sigan."
       }
-    }
-
-    function setBotMood(mood) {
-      const eyes = mood === 'happy' ? '◠' : mood === 'thinking' ? '•' : '◉';
-      const mouth = mood === 'happy' ? '◡' : mood === 'thinking' ? '○' : '─';
-
-      document.getElementById('eye-left').textContent = eyes;
-      document.getElementById('eye-right').textContent = eyes;
-      document.getElementById('mouth').textContent = mouth;
-
-      const avatar = document.getElementById('inferbot-avatar');
-      if (mood === 'happy') {
-        avatar.classList.add('animate-bounce-slow');
-      } else {
-        avatar.classList.remove('animate-bounce-slow');
+    ]
+  },
+  {
+    id: 3,
+    name: "El Bosque",
+    icon: "🌲",
+    theme: "Intenciones Ocultas",
+    color: "#a0c4ff",
+    achievements: ["Lector de Mentes", "Descifrador de Motivos", "Analista de Intenciones"],
+    botMsg: "¡Ahora puedo descubrir lo que los personajes realmente quieren, aunque no lo digan directamente!",
+    levels: [
+      {
+        title: "La Carta que No Se Envió",
+        emojis: "👦✉️ → ✍️😊 → 🗑️😶",
+        story: [
+          "Daniel escribió una carta durante toda la hora de arte. Escribía, tachaba y volvía a escribir con mucho cuidado.",
+          "Cuando la terminó, la leyó tres veces sonriendo. Luego la dobló perfectamente y la guardó en su bolsillo.",
+          "Al pasar junto al escritorio de Ana, se detuvo un momento, la miró, y siguió caminando. En casa, guardó la carta en un cajón con llave."
+        ],
+        question: "¿Para quién escribió Daniel la carta y por qué no la entregó?",
+        hint: "¿Por qué se detuvo al pasar junto al escritorio de Ana?",
+        blocks: {
+          pista: ["Daniel escribió con cuidado, se detuvo junto a Ana pero no entregó la carta", "Daniel escribía un cuento", "La carta era para la maestra"],
+          significa: ["La carta era para Ana pero le dio vergüenza entregársela", "Se le olvidó entregarla", "Era un borrador de tarea"],
+          porque: ["Tiene sentimientos por Ana pero le da miedo ser rechazado", "Ana no estaba en clase", "La carta tenía errores"],
+          entonces: ["Daniel prefirió guardar sus sentimientos a arriesgarse", "Daniel no le importa Ana", "La carta era para su mamá"]
+        },
+        correct: [0, 0, 0, 0],
+        explanation: "¡Excelente deducción! Todas las pistas (el cuidado, la sonrisa, detenerse junto a Ana, guardarla con llave) nos dicen que Daniel escribió algo muy personal para Ana pero su miedo a la reacción fue más fuerte."
+      },
+      {
+        title: "El Nuevo Alumno",
+        emojis: "👦🆕 → 😎🚫 → 🎭😔",
+        story: [
+          "Ricardo llegó al colegio nuevo y en el recreo se acercó a un grupo de niños riéndose muy fuerte y haciendo bromas pesadas.",
+          "Los niños del grupo se alejaron incómodos. Ricardo se quedó solo, pero seguía sonriendo como si no le importara.",
+          "La maestra vio que Ricardo, cuando creía que nadie lo miraba, se sentó en una esquina y se quedó mirando al grupo de lejos."
+        ],
+        question: "¿Por qué Ricardo actuaba de forma tan exagerada con los otros niños?",
+        hint: "¿Cómo se comporta Ricardo cuando cree que nadie lo ve?",
+        blocks: {
+          pista: ["Ricardo exagera pero cuando está solo se ve triste", "Ricardo es agresivo", "Ricardo no quiere amigos"],
+          significa: ["Su actitud exagerada esconde inseguridad y ganas de encajar", "Le gusta molestar", "Es así siempre"],
+          porque: ["Es nuevo y no sabe cómo hacer amigos, así que intenta llamar la atención", "Le enseñaron a ser así", "Odia el colegio"],
+          entonces: ["Ricardo en realidad quiere ser aceptado pero usa la estrategia equivocada", "Ricardo es un bully", "No le importan los demás"]
+        },
+        correct: [0, 0, 0, 0],
+        explanation: "¡Gran análisis! La diferencia entre cómo actúa Ricardo en público (ruidoso, exagerado) y en privado (solo, mirando de lejos) revela su verdadera intención: quiere tener amigos pero no sabe cómo."
+      },
+      {
+        title: "El Regalo Devuelto",
+        emojis: "🎁🎂 → 👧😠 → 📦↩️",
+        story: [
+          "Para su cumpleaños, Isabel recibió un vestido rosa de su tía. Era caro y muy bonito.",
+          "Isabel lo miró, dijo \"gracias\" en voz baja, y lo dejó sobre la silla sin probárselo.",
+          "Su mamá encontró el vestido aún en la bolsa una semana después. Al lado había un dibujo que Isabel hizo de ella misma con pantalones y una capa de superhéroe."
+        ],
+        question: "¿Por qué Isabel no quiso usar el vestido que le regalaron?",
+        hint: "¿Qué dibujó Isabel al lado del vestido?",
+        blocks: {
+          pista: ["Isabel no usó el vestido y dibujó a sí misma con pantalones y capa", "El vestido le quedaba chico", "Isabel es maleducada"],
+          significa: ["Isabel no se identifica con vestidos, ella se ve diferente", "No le gustó el color", "Quería otro regalo"],
+          porque: ["La tía eligió el regalo según lo que ella cree, no lo que Isabel quiere ser", "Isabel es caprichosa", "El vestido era feo"],
+          entonces: ["Isabel quiere que la vean como ella se ve a sí misma, no como otros esperan", "Isabel odia a su tía", "Quiere más regalos"]
+        },
+        correct: [0, 0, 0, 0],
+        explanation: "¡Perfecto! El dibujo es la clave: Isabel se ve como alguien aventurero y fuerte. El vestido representaba lo que otros esperan de ella, no quién ella siente que es. Su intención oculta es ser reconocida como realmente es."
+      },
+      {
+        title: "Las Preguntas del Abuelo",
+        emojis: "👴❓ → 👧📖 → 😊💭",
+        story: [
+          "El abuelo Manuel siempre le hace preguntas a su nieta sobre la escuela: \"¿Qué aprendiste hoy? ¿Cuéntame del libro que leíste?\"",
+          "Laura a veces se cansa y dice: \"Abuelo, ¡ya sabes todo eso!\" Y tiene razón: el abuelo fue profesor de historia por 40 años.",
+          "Pero cada vez que Laura le explica algo, el abuelo se sienta derecho, asiente con la cabeza y le dice: \"¡Qué interesante! No sabía eso.\""
+        ],
+        question: "¿Por qué el abuelo hace preguntas si ya sabe las respuestas?",
+        hint: "¿Cómo reacciona el abuelo cuando Laura le explica algo?",
+        blocks: {
+          pista: ["El abuelo fue profesor pero finge no saber las respuestas", "El abuelo perdió la memoria", "El abuelo está confundido"],
+          significa: ["Quiere que Laura practique explicar y se sienta inteligente", "No sabe tanto como dice", "Solo quiere molestar"],
+          porque: ["Como ex profesor, sabe que enseñar es la mejor forma de aprender", "Está aburrido", "Quiere probar si Laura estudia"],
+          entonces: ["El abuelo usa preguntas como herramienta secreta para ayudar a Laura a aprender", "El abuelo es olvidadizo", "Laura debería ignorarlo"]
+        },
+        correct: [0, 0, 0, 0],
+        explanation: "¡Brillante! El abuelo, con su experiencia de profesor, sabe que cuando alguien explica algo, lo entiende mejor. Su intención oculta es ayudar a Laura a aprender haciéndola sentir como la experta."
+      },
+      {
+        title: "El Perro y la Tormenta",
+        emojis: "🐕⛈️ → 👩🧶 → 🛋️🐾",
+        story: [
+          "A mamá nunca le gustó que el perro Max subiera al sofá. \"Los perros duermen en su cama\", decía siempre.",
+          "Una noche de tormenta horrible, Max temblaba en su camita junto a la puerta. Los truenos eran cada vez más fuertes.",
+          "A la mañana siguiente, papá encontró a Max dormido en el sofá, tapado con la manta favorita de mamá. Mamá estaba en la cocina y dijo: \"Ni idea cómo llegó ahí.\""
+        ],
+        question: "¿Quién puso a Max en el sofá y por qué dijo mamá que no sabía?",
+        hint: "¿De quién era la manta que tapaba a Max?",
+        blocks: {
+          pista: ["Max estaba tapado con la manta de mamá pero ella niega saber", "Max subió solo al sofá", "Papá lo puso"],
+          significa: ["Mamá fue quien lo puso pero no quiere admitirlo", "Fue un misterio real", "Max aprendió a usar mantas"],
+          porque: ["Le dio lástima verlo temblar pero no quiere cambiar su regla", "Mamá dormía y no se enteró", "Max es muy listo"],
+          entonces: ["Mamá en realidad quiere a Max más de lo que demuestra", "Mamá se enojó", "Max aprendió a trepar"]
+        },
+        correct: [0, 0, 0, 0],
+        explanation: "¡Detectaste la intención oculta! Mamá fue quien arropó a Max con SU propia manta, pero finge no saber porque no quiere admitir que rompió su propia regla. Su acción revela que ama al perro aunque actúe estricta."
       }
-    }
-
-    // Text-to-speech
-    function toggleReadStory() {
-      if (isReading) {
-        stopReading();
-      } else {
-        startReading();
+    ]
+  },
+  {
+    id: 4,
+    name: "La Ciudad",
+    icon: "🌆",
+    theme: "Perspectivas Múltiples",
+    color: "#ffc6ff",
+    achievements: ["Empático Avanzado", "Juez Imparcial", "Mediador Experto"],
+    botMsg: "¡Aprendí que una misma situación puede verse diferente según quién la mire!",
+    levels: [
+      {
+        title: "El Columpio Compartido",
+        emojis: "🎠👧 → ⏰👦 → 😤😤",
+        story: [
+          "Elena llevaba veinte minutos en el columpio. Se mecía alto, con el viento en la cara, sintiéndose libre como un pájaro.",
+          "Santiago llegó al parque después del colegio. Estaba cansado y el columpio era lo único que lo hacía sentir mejor después de un día difícil.",
+          "Santiago le dijo: \"Ya llevas mucho rato.\" Elena respondió: \"Yo llegué primero.\" Los dos se quedaron mirándose molestos."
+        ],
+        question: "¿Por qué ambos sienten que tienen razón sobre el columpio?",
+        hint: "¿Qué significa el columpio para cada uno de ellos?",
+        blocks: {
+          pista: ["Ambos quieren el columpio y ambos se sienten molestos", "Solo uno tiene razón", "No les importa el columpio"],
+          significa: ["Cada uno tiene una razón válida desde su perspectiva", "Elena es egoísta", "Santiago es impaciente"],
+          porque: ["Elena disfruta su momento de libertad, Santiago lo necesita para sentirse mejor", "Son enemigos", "El parque es de Elena"],
+          entonces: ["Un mismo objeto puede significar cosas diferentes y ambas perspectivas son válidas", "Elena debe irse", "Santiago debe esperar callado"]
+        },
+        correct: [0, 0, 0, 0],
+        explanation: "¡Gran perspectiva! Para Elena el columpio es libertad y diversión, para Santiago es consuelo después de un día difícil. Ambos tienen razones válidas. Entender al otro es el primer paso para resolver conflictos."
+      },
+      {
+        title: "La Nota en el Examen",
+        emojis: "📝8️⃣ → 👧😊 → 👦😞",
+        story: [
+          "La maestra devolvió los exámenes. Camila sacó un 8 y sonrió de oreja a oreja, abrazando su hoja.",
+          "Felipe también sacó un 8, pero guardó su examen rápidamente y se quedó callado mirando su escritorio.",
+          "Camila siempre sacaba 5 o 6 y había estudiado muy duro esta vez. Felipe siempre sacaba 10 y esta vez no estudió lo suficiente."
+        ],
+        question: "¿Por qué la misma nota causó alegría en Camila y tristeza en Felipe?",
+        hint: "¿Qué notas sacaba cada uno normalmente?",
+        blocks: {
+          pista: ["Misma nota pero reacciones opuestas", "Camila copió", "Felipe está enfermo"],
+          significa: ["El significado de un 8 depende del contexto de cada persona", "A Felipe no le importa", "Camila exagera"],
+          porque: ["Para Camila es una mejora enorme, para Felipe es una baja inesperada", "Fue suerte", "La maestra calificó mal"],
+          entonces: ["El mismo resultado puede ser un éxito o un fracaso según las expectativas de cada uno", "Solo importa la nota final", "Deberían sentir lo mismo"]
+        },
+        correct: [0, 0, 0, 0],
+        explanation: "¡Increíble análisis! Un 8 es \"solo un número\" pero su significado cambia totalmente según el contexto. Para Camila es su mejor nota, para Felipe es su peor nota. Las perspectivas transforman los hechos."
+      },
+      {
+        title: "La Foto del Grupo",
+        emojis: "📸👥 → 😁🙂😐 → 🖼️💭",
+        story: [
+          "La maestra tomó una foto grupal del salón. Todos sonríen en la imagen, parece que todos están felices.",
+          "Marina sonríe grande porque sus dos mejores amigas están a su lado. Roberto sonríe suavemente pero mira hacia la ventana.",
+          "Si le preguntas a Marina sobre la foto dice: \"¡Fue el mejor día!\" Si le preguntas a Roberto dice: \"Ese día quería estar en cualquier otro lugar.\""
+        ],
+        question: "¿Qué nos enseña esta historia sobre juzgar por las apariencias?",
+        hint: "¿Las sonrisas siempre significan lo mismo?",
+        blocks: {
+          pista: ["Ambos sonríen pero sienten cosas muy diferentes", "Roberto es mentiroso", "Marina exagera"],
+          significa: ["Las apariencias no siempre reflejan lo que sentimos por dentro", "Las fotos siempre dicen la verdad", "Roberto debería ser honesto"],
+          porque: ["La misma situación se vive diferente según lo que cada uno siente internamente", "Roberto quería arruinar la foto", "Marina obligó a todos a sonreír"],
+          entonces: ["No podemos asumir cómo se siente alguien solo por su expresión exterior", "Las fotos son inútiles", "Todos deberían sentir lo mismo"]
+        },
+        correct: [0, 0, 0, 0],
+        explanation: "¡Exacto! Una imagen puede engañar. Aunque ambos sonríen, viven momentos internos muy diferentes. Esta inferencia nos enseña a no juzgar los sentimientos de otros por las apariencias."
+      },
+      {
+        title: "El Parque Nuevo",
+        emojis: "🏗️🌳 → 👧🌸 → 👴😢",
+        story: [
+          "El municipio decidió construir un parque moderno con juegos nuevos donde antes había un terreno con un árbol viejo enorme.",
+          "Todos los niños del barrio celebraron: \"¡Por fin tendremos resbaladillas y columpios nuevos!\"",
+          "Don José, que vivía al frente hace 50 años, se sentó en su silla y miró cómo cortaban el árbol. \"Bajo ese árbol le pedí matrimonio a mi esposa\", dijo en voz baja."
+        ],
+        question: "¿Por qué el mismo evento es una celebración para los niños pero una tristeza para Don José?",
+        hint: "¿Qué significa ese terreno para cada generación?",
+        blocks: {
+          pista: ["Los niños celebran, Don José está triste por el mismo evento", "Don José odia los parques", "Los niños no respetan"],
+          significa: ["El lugar tiene significados completamente diferentes para cada generación", "Don José debería ser feliz", "Los niños son egoístas"],
+          porque: ["Los niños ven futuro y diversión, Don José ve recuerdos y pérdida", "Don José no quiere niños cerca", "Los niños no entienden"],
+          entonces: ["Ambas perspectivas son válidas: el progreso puede ser pérdida para unos y ganancia para otros", "Solo importa lo nuevo", "Don José exagera"]
+        },
+        correct: [0, 0, 0, 0],
+        explanation: "¡Análisis maduro! Los niños ven un futuro emocionante, Don José ve desaparecer sus recuerdos más queridos. Ninguno está equivocado. Entender que el progreso puede doler para algunos es una inferencia poderosa."
+      },
+      {
+        title: "La Silla Vacía",
+        emojis: "🪑❌ → 👩‍🏫😟 → 👧📱💭",
+        story: [
+          "Hay una silla vacía en el salón. Es la de Miguel, que no ha venido en tres días.",
+          "La maestra mira la silla y piensa: \"Espero que esté bien, debería llamar a su casa.\" Marcos piensa: \"Qué suerte, no tiene que hacer la tarea.\"",
+          "Sofía mira la silla y recuerda que el lunes Miguel estaba muy callado. Le envía un mensaje: \"Hola, ¿estás bien? Te extrañamos.\""
+        ],
+        question: "¿Qué nos dice la reacción de cada personaje sobre su forma de ver a Miguel?",
+        hint: "¿Quién mostró mayor empatía y preocupación genuina?",
+        blocks: {
+          pista: ["Tres personas, tres reacciones diferentes ante la silla vacía", "Solo la maestra se preocupa", "Miguel está de vacaciones"],
+          significa: ["Cada uno interpreta la ausencia desde su propia perspectiva y empatía", "Marcos es mala persona", "Solo una reacción es correcta"],
+          porque: ["La maestra ve responsabilidad, Marcos solo piensa en sí mismo, Sofía conecta emocionalmente", "No les importa Miguel", "Es normal que falte"],
+          entonces: ["Sofía fue la más empática porque recordó las señales y actuó con cariño", "Marcos tiene razón", "La maestra exagera"]
+        },
+        correct: [0, 0, 0, 0],
+        explanation: "¡Excelente! Tres personas, una silla, tres perspectivas. La maestra actúa por deber, Marcos piensa en sí mismo, y Sofía demuestra verdadera empatía al recordar señales y actuar. La empatía es notar lo que otros no ven."
       }
-    }
-
-    function startReading() {
-      isReading = true;
-      const btn = document.getElementById('listen-btn');
-      btn.innerHTML = '⏹️ Detener';
-      btn.className = 'ml-auto bg-red-100 hover:bg-red-200 text-red-700 px-3 py-1 rounded-full text-sm flex items-center gap-1 transition-colors';
-
-      const paragraphs = LEVELS[currentLevelIndex].paragraphs;
-      readParagraphSequence(paragraphs, 0);
-    }
-
-    function readParagraphSequence(paragraphs, index) {
-      if (!isReading || index >= paragraphs.length) {
-        stopReading();
-        return;
+    ]
+  },
+  {
+    id: 5,
+    name: "Las Estrellas",
+    icon: "⭐",
+    theme: "Inferencias Complejas y Metacognición",
+    color: "#ffd93d",
+    achievements: ["Maestro Inferencial", "Filósofo Junior", "Detective Supremo"],
+    botMsg: "¡Ahora puedo hacer inferencias complejas combinando múltiples pistas, contexto y conocimiento del mundo!",
+    levels: [
+      {
+        title: "El Reloj del Abuelo",
+        emojis: "⏰👴 → 🔧🔇 → 🖼️❤️",
+        story: [
+          "El reloj de pared del abuelo dejó de funcionar hace años. Ya no marca la hora ni suena cada hora como antes.",
+          "La familia le ha dicho muchas veces: \"Abuelo, ¿quieres que lo llevemos a arreglar o compramos uno nuevo?\" Él siempre dice que no.",
+          "El reloj está detenido a las 3:15. En la repisa de abajo hay una foto vieja de una mujer sonriendo con un bebé en brazos, fechada un 12 de octubre."
+        ],
+        question: "¿Por qué el abuelo no quiere arreglar ni cambiar el reloj?",
+        hint: "¿Qué significado podría tener la hora en que se detuvo el reloj?",
+        blocks: {
+          pista: ["El reloj está detenido a las 3:15 y debajo hay una foto vieja de una mujer con un bebé", "Al abuelo no le importa la hora", "El reloj es muy viejo"],
+          significa: ["Las 3:15 marca un momento especial relacionado con la mujer de la foto", "El abuelo es olvidadizo", "No tiene dinero para arreglarlo"],
+          porque: ["Probablemente es la hora en que nació su hijo o un momento especial con su esposa fallecida", "Es un reloj feo", "Le gusta el silencio"],
+          entonces: ["El reloj detenido es un recuerdo congelado en el tiempo, vale más roto que funcionando", "El abuelo es terco", "Debería comprar uno nuevo"]
+        },
+        correct: [0, 0, 0, 0],
+        explanation: "¡Inferencia magistral! Para el abuelo, ese reloj no mide el tiempo: guarda un momento. Las 3:15 probablemente marca algo inolvidable ligado a la persona de la foto. A veces los objetos rotos son los más valiosos."
+      },
+      {
+        title: "Los Zapatos Nuevos",
+        emojis: "👟✨ → 👦🚶 → 🌧️👟💔",
+        story: [
+          "A Emilio le compraron zapatos nuevos. Eran los que había querido por meses. Los cuidaba tanto que caminaba de puntillas para no ensuciarlos.",
+          "Un día lluvioso, Emilio iba caminando cuando vio a un niño más pequeño llorando porque se le cayó su juguete en un charco profundo.",
+          "Emilio miró sus zapatos nuevos, miró al niño, cerró los ojos un segundo y metió el pie en el charco para sacar el juguete. Luego le dijo al niño sonriendo: \"No es nada.\""
+        ],
+        question: "¿Qué nos dice la decisión de Emilio sobre sus valores y cómo cambió en ese momento?",
+        hint: "¿Qué era más importante antes para Emilio y qué se volvió más importante en ese momento?",
+        blocks: {
+          pista: ["Emilio sacrificó lo que más cuidaba para ayudar a un desconocido", "Emilio fue descuidado", "No le importaban los zapatos"],
+          significa: ["En ese momento eligió la bondad sobre lo material", "Se le olvidó que eran nuevos", "Quería zapatos diferentes"],
+          porque: ["Ver el dolor del niño le hizo entender que ayudar vale más que cualquier objeto", "Estaba distraído", "Los zapatos ya eran viejos"],
+          entonces: ["Emilio demostró que los valores humanos pesan más que las posesiones materiales", "Fue una mala decisión", "Sus papás se enojarán"]
+        },
+        correct: [0, 0, 0, 0],
+        explanation: "¡Profundo! El detalle de que cerró los ojos un segundo muestra que SÍ le costó la decisión, no fue fácil. Pero eligió conscientemente la empatía sobre lo material. Eso es madurez: hacer lo correcto aunque cueste."
+      },
+      {
+        title: "La Biblioteca Silenciosa",
+        emojis: "📚🤫 → 👩‍🏫📖 → 🔎👀",
+        story: [
+          "La bibliotecaria, doña Marta, siempre tiene cara seria y pide silencio absoluto. Los niños le tienen un poco de miedo.",
+          "Pero si uno observa bien, cada lunes deja un libro diferente abierto en una página interesante justo donde los niños se sientan.",
+          "Los libros que elige siempre coinciden con algo que pasó esa semana: si hubo una pelea en el recreo, aparece un libro sobre la amistad. Si alguien estaba triste, aparece uno sobre ser valiente."
+        ],
+        question: "¿Qué nos dice esta conducta sobre la verdadera personalidad de doña Marta?",
+        hint: "¿Es casualidad que los libros coincidan con lo que pasa cada semana?",
+        blocks: {
+          pista: ["Doña Marta elige libros específicos que coinciden con lo que los niños necesitan", "Los libros caen solos ahí", "Es coincidencia"],
+          significa: ["Detrás de su apariencia seria hay alguien que observa y se preocupa profundamente", "Es muy organizada nada más", "Le gusta ordenar libros"],
+          porque: ["Usa los libros como mensajes silenciosos para ayudar a los niños sin que lo sepan", "Es parte de su trabajo", "Alguien se lo pide"],
+          entonces: ["Las personas pueden demostrar amor de formas silenciosas que requieren atención para descubrir", "Doña Marta es fría", "Solo hace su trabajo"]
+        },
+        correct: [0, 0, 0, 0],
+        explanation: "¡Inferencia compleja brillante! Doña Marta demuestra cariño de una forma sutil: observa, entiende y actúa sin pedir reconocimiento. Esta historia necesita combinar múltiples pistas para entender su verdadera personalidad."
+      },
+      {
+        title: "El Mural Borrado",
+        emojis: "🎨🧱 → 🌧️💨 → 👧🎨🔄",
+        story: [
+          "Valentina pintó un mural hermoso en la pared del patio de la escuela. Le tomó tres semanas de trabajo después de clases.",
+          "Una tormenta fuerte borró casi todo el mural. Sus compañeros dijeron: \"Qué lástima, todo ese trabajo perdido.\"",
+          "Valentina vio la pared al día siguiente, se quedó un rato en silencio, y luego dijo sonriendo: \"Ahora puedo pintarlo mejor porque ya sé cómo.\" Esa tarde empezó de nuevo."
+        ],
+        question: "¿Qué tipo de pensamiento muestra la reacción de Valentina y por qué es importante?",
+        hint: "¿Cómo ve Valentina la pérdida comparada con cómo la ven sus compañeros?",
+        blocks: {
+          pista: ["Valentina ve la pérdida como una oportunidad, no como un desastre", "Valentina no siente nada", "Le da igual su trabajo"],
+          significa: ["Tiene una mentalidad de crecimiento: los fracasos son oportunidades de mejora", "Es indiferente", "Finge que no le importa"],
+          porque: ["Entiende que la experiencia ganada vale más que el resultado perdido", "No tenía nada mejor que hacer", "Quería pintar otra cosa"],
+          entonces: ["La resiliencia y la actitud ante los problemas definen nuestro crecimiento personal", "Fue una pérdida de tiempo", "Debería hacer otra cosa"]
+        },
+        correct: [0, 0, 0, 0],
+        explanation: "¡Metacognición pura! Valentina no niega la pérdida (se quedó un rato en silencio) pero elige interpretarla como una oportunidad. Esto es pensar sobre cómo pensamos: ella eligió conscientemente una perspectiva constructiva."
+      },
+      {
+        title: "Las Dos Ventanas",
+        emojis: "🪟🪟 → 👀🌅 → 👀🧱",
+        story: [
+          "Dos hermanos comparten un cuarto. Cada uno tiene una ventana junto a su cama. La ventana de Mateo da al parque con árboles y colores. La ventana de Lucas da a una pared gris.",
+          "Cuando alguien le pregunta a Mateo cómo es su cuarto, dice: \"Normal, a veces hay mucho ruido del parque.\" Cuando le preguntan a Lucas, dice: \"Me encanta mi cuarto.\"",
+          "En la pared gris que ve Lucas, hay marcas de lluvia que él dice que parecen mapas de países lejanos. También cuenta las palomas que se posan ahí y les puso nombres."
+        ],
+        question: "¿Qué gran lección sobre la vida podemos inferir de cómo cada hermano ve su ventana?",
+        hint: "¿Quién tiene la \"mejor\" ventana y quién parece más feliz?",
+        blocks: {
+          pista: ["Lucas tiene la 'peor' ventana pero es más feliz, Mateo tiene la 'mejor' pero se queja", "Lucas miente sobre lo que ve", "Mateo tiene razón en quejarse"],
+          significa: ["La felicidad no depende de lo que tenemos sino de cómo lo vemos", "Lucas es raro", "Mateo necesita una ventana mejor"],
+          porque: ["Lucas elige encontrar belleza y significado donde otros solo ven limitaciones", "Lucas no tiene otra opción", "Mateo es realista"],
+          entonces: ["Nuestra actitud y perspectiva son más poderosas que nuestras circunstancias", "Deberían cambiar de cama", "Las ventanas no importan"]
+        },
+        correct: [0, 0, 0, 0],
+        explanation: "¡La inferencia más profunda! Esta historia combina todo lo aprendido: emociones, causas, intenciones y perspectivas. Lucas nos enseña que la felicidad es una elección activa. La ventana no cambió, pero su forma de mirar lo transformó todo."
       }
+    ]
+  }
+];
 
-      readingParagraph = index;
-      updateParagraphHighlight();
+// ======================= GAME STATE =======================
+let state = {
+  started: false,
+  currentWorld: 0,
+  currentLevel: 0,
+  worldsUnlocked: [true, false, false, false, false],
+  worldsCompleted: [false, false, false, false, false],
+  levelProgress: WORLDS.map(w => w.levels.map(() => false)),
+  selections: [null, null, null, null],
+  totalStars: 0,
+  maxStars: WORLDS.reduce((s, w) => s + w.levels.length, 0)
+};
 
-      const utterance = new SpeechSynthesisUtterance(paragraphs[index]);
-      utterance.lang = 'es-ES';
-      utterance.rate = 0.9;
-      utterance.pitch = 1.1;
+// ======================= RENDER =======================
+function render() {
+  const app = document.getElementById('app');
+  
+  if (!state.started) {
+    app.innerHTML = renderWelcome();
+    return;
+  }
 
-      const voices = window.speechSynthesis.getVoices();
-      const spanishVoice = voices.find(v => v.lang.startsWith('es'));
-      if (spanishVoice) utterance.voice = spanishVoice;
+  const world = WORLDS[state.currentWorld];
+  const worldComplete = state.worldsCompleted[state.currentWorld];
 
-      utterance.onend = () => readParagraphSequence(paragraphs, index + 1);
-      utterance.onerror = () => stopReading();
+  app.innerHTML = `
+    ${renderHeader()}
+    ${renderGlobalProgress()}
+    ${renderWorldSelector()}
+    <div class="game-area">
+      ${worldComplete ? renderWorldComplete(world) : renderLevel(world)}
+    </div>
+  `;
+}
 
-      window.speechSynthesis.speak(utterance);
-    }
+function renderWelcome() {
+  return `
+    <div class="welcome-screen">
+      <div class="robot">🤖</div>
+      <h2>¡Hola! Soy InferBot</h2>
+      <p>Soy un robot que está aprendiendo a entender las historias humanas. ¿Me ayudas? Juntos descifraremos lo que los personajes sienten, piensan y quieren... ¡aunque no lo digan directamente!</p>
+      <p style="color: var(--accent-5); font-weight: 600;">5 mundos · 25 niveles · Dificultad creciente</p>
+      <button class="start-btn" onclick="startGame()">🚀 ¡Empezar Aventura!</button>
+    </div>
+  `;
+}
 
-    function stopReading() {
-      window.speechSynthesis.cancel();
-      isReading = false;
-      readingParagraph = -1;
+function renderHeader() {
+  return `
+    <div class="game-header">
+      <h1>🤖 InferBot</h1>
+      <div class="subtitle">El Detective de Historias</div>
+    </div>
+  `;
+}
 
-      const btn = document.getElementById('listen-btn');
-      btn.innerHTML = '🔊 Escuchar';
-      btn.className = 'ml-auto bg-blue-100 hover:bg-blue-200 text-blue-700 px-3 py-1 rounded-full text-sm flex items-center gap-1 transition-colors';
+function renderGlobalProgress() {
+  const pct = (state.totalStars / state.maxStars) * 100;
+  return `
+    <div class="global-progress">
+      <div class="stars">${'⭐'.repeat(Math.min(state.totalStars, 5))}${'☆'.repeat(Math.max(0, 5 - state.totalStars))}</div>
+      <div class="bar-wrap"><div class="bar-fill" style="width:${pct}%"></div></div>
+      <div class="label">${state.totalStars}/${state.maxStars}</div>
+    </div>
+  `;
+}
 
-      updateParagraphHighlight();
-    }
-
-    function updateParagraphHighlight() {
-      const paragraphs = document.querySelectorAll('.paragraph');
-      paragraphs.forEach((p, idx) => {
-        const pText = LEVELS[currentLevelIndex].paragraphs[idx];
-        if (readingParagraph === idx) {
-          p.className = 'p-2 rounded-lg transition-all cursor-pointer bg-blue-200 shadow-md ring-2 ring-blue-400 animate-pulse paragraph';
-          p.innerHTML = `<span class="mr-2">🔊</span>${pText}`;
-        } else if (highlightedParagraph === idx) {
-          p.className = 'p-2 rounded-lg transition-all cursor-pointer bg-yellow-200 shadow-md paragraph';
-          p.innerHTML = pText;
-        } else {
-          p.className = 'p-2 rounded-lg transition-all cursor-pointer hover:bg-yellow-100 paragraph';
-          p.innerHTML = pText;
-        }
-      });
-    }
-
-    // Execution
-    function executeCode() {
-      stopReading();
-      showExecutionModal();
-    }
-
-    function showExecutionModal() {
-      const modal = document.getElementById('execution-modal');
-      const stepsContainer = document.getElementById('execution-steps');
-      const types = ['pista', 'significa', 'porque', 'entonces'];
-
-      stepsContainer.innerHTML = types.map(type => `
-        <div id="exec-step-${type}" class="p-3 rounded-lg bg-gray-200 text-gray-400">
-          <div class="font-bold text-sm">${BLOCK_CONFIG[type].label}</div>
-          <div class="text-sm opacity-90">${selections[type]?.text || '...'}</div>
-        </div>
-      `).join('');
-
-      modal.classList.remove('hidden');
-
-      // Animate steps
-      let step = 0;
-      const interval = setInterval(() => {
-        if (step > 0) {
-          const prevType = types[step - 1];
-          document.getElementById(`exec-step-${prevType}`).className = `p-3 rounded-lg ${BLOCK_CONFIG[prevType].color} text-white`;
-        }
-
-        if (step < types.length) {
-          const currentType = types[step];
-          document.getElementById(`exec-step-${currentType}`).classList.add('animate-pulse', 'ring-4', 'ring-yellow-400');
-          document.getElementById('execution-progress').textContent = `Procesando inferencia ${step + 1}/4...`;
-          step++;
-        } else {
-          clearInterval(interval);
-          setTimeout(() => {
-            modal.classList.add('hidden');
-            showResult();
-          }, 500);
-        }
-      }, 800);
-    }
-
-    function showResult() {
-      const success = Object.values(selections).every(s => s?.correct);
-      setBotMood(success ? 'happy' : 'curious');
-
-      const modal = document.getElementById('result-modal');
-      const content = document.getElementById('result-content');
-      const level = LEVELS[currentLevelIndex];
-      const isLastLevel = currentLevelIndex === LEVELS.length - 1;
-
-      if (success) {
-        content.className = 'bg-gradient-to-br from-green-100 to-emerald-200 rounded-2xl p-6 max-w-md shadow-2xl';
-        content.innerHTML = `
-          <div class="text-center">
-            <div class="text-6xl mb-4">🎉</div>
-            <h2 class="text-2xl font-bold text-green-700 mb-3">¡INFERENCIA CORRECTA!</h2>
-            <div class="flex justify-center gap-2 mb-4">
-              <span class="text-3xl">⭐</span>
-              <span class="text-3xl">⭐</span>
-              <span class="text-3xl">⭐</span>
-            </div>
-            <div class="bg-white rounded-xl p-4 text-left mb-4 shadow-inner max-h-40 overflow-y-auto">
-              <div class="flex items-start gap-3">
-                <div class="text-2xl flex-shrink-0">🤖</div>
-                <p class="text-gray-700 text-sm leading-relaxed">"${level.successMessage}"</p>
-              </div>
-            </div>
-            <button onclick="nextLevel()" class="bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-8 rounded-full text-lg shadow-lg transform hover:scale-105 transition-all">
-              ${isLastLevel ? '🏆 ¡Terminaste el mundo!' : '¡Siguiente nivel! →'}
-            </button>
+function renderWorldSelector() {
+  return `
+    <div class="world-selector">
+      ${WORLDS.map((w, i) => {
+        const unlocked = state.worldsUnlocked[i];
+        const completed = state.worldsCompleted[i];
+        const active = i === state.currentWorld;
+        const done = state.levelProgress[i].filter(Boolean).length;
+        const total = w.levels.length;
+        return `
+          <div class="world-btn ${active ? 'active' : ''} ${!unlocked ? 'locked' : ''}" 
+               onclick="${unlocked ? `selectWorld(${i})` : ''}">
+            <span class="world-icon">${w.icon}</span>
+            <div class="world-name">${w.name}</div>
+            ${unlocked 
+              ? `<div class="world-progress">${completed ? '✅ Completo' : `${done}/${total}`}</div>`
+              : `<span class="lock-icon">🔒</span>`
+            }
           </div>
         `;
-      } else {
-        content.className = 'bg-gradient-to-br from-orange-100 to-yellow-200 rounded-2xl p-6 max-w-md shadow-2xl';
-        content.innerHTML = `
-          <div class="text-center">
-            <div class="text-6xl mb-4">🤔</div>
-            <h2 class="text-2xl font-bold text-orange-700 mb-3">ERROR EN EL CÓDIGO</h2>
-            <div class="bg-white rounded-xl p-4 text-left mb-4 shadow-inner">
-              <div class="flex items-start gap-3">
-                <div class="text-2xl">🤖</div>
-                <p class="text-gray-700 text-sm leading-relaxed">
-                  "Hmm... algo no cuadra. Vuelve a leer el cuento con atención.
-                  Fíjate en lo que el personaje <strong>hace</strong> y <strong>siente</strong>.
-                  ¡Tú puedes!"
-                </p>
-              </div>
-            </div>
-            <button onclick="retry()" class="bg-orange-500 hover:bg-orange-600 text-white font-bold py-3 px-6 rounded-full shadow-lg transform hover:scale-105 transition-all">
-              🔄 Intentar de nuevo
-            </button>
-          </div>
-        `;
+      }).join('')}
+    </div>
+  `;
+}
+
+function renderLevel(world) {
+  const level = world.levels[state.currentLevel];
+  const levelNum = state.currentLevel;
+  const difficultyDots = world.id;
+
+  return `
+    <div class="level-dots">
+      ${world.levels.map((_, i) => `
+        <div class="level-dot ${state.levelProgress[state.currentWorld][i] ? 'completed' : ''} ${i === levelNum ? 'current' : ''}"></div>
+      `).join('')}
+    </div>
+
+    <div class="level-header">
+      <div class="level-title">
+        <span>${world.icon} Nivel ${world.id}-${levelNum + 1}: ${level.title}</span>
+        <span class="level-badge">${world.theme}</span>
+      </div>
+      <div class="difficulty-dots">
+        ${Array(5).fill(0).map((_, i) => `<span class="${i < difficultyDots ? 'filled' : ''}"></span>`).join('')}
+      </div>
+    </div>
+
+    <div class="story-card">
+      <div class="story-label">📖 El Cuento</div>
+      <button class="listen-btn" onclick="speakStory()">🔊 Escuchar cuento</button>
+      <button class="listen-btn" onclick="window.speechSynthesis.cancel(); document.querySelectorAll('.story-text p').forEach(p=>p.classList.remove('highlight'))" style="background:rgba(255,255,255,0.08);color:var(--text-secondary)">⏹ Detener</button>
+      <div class="story-emoji-row">${level.emojis}</div>
+      <div class="story-text">
+        ${level.story.map((p, i) => `<p onclick="this.classList.toggle('highlight')">${p}</p>`).join('')}
+      </div>
+    </div>
+
+    <div class="inferbot-question">
+      <div class="bot-avatar">🤖</div>
+      <div class="bot-text">
+        <h4>InferBot pregunta:</h4>
+        <div class="question">"${level.question}"</div>
+        <div class="instruction">¡Ayúdame a entender usando los bloques de abajo!</div>
+        <button class="hint-btn" onclick="toggleHint()" style="margin-top:10px">💡 Pista</button>
+        <div class="hint-text" id="hintText">${level.hint}</div>
+      </div>
+    </div>
+
+    <div class="code-builder">
+      <div class="code-builder-label">🧱 Construye tu Código de Inferencia</div>
+      <div class="blocks-container">
+        ${renderBlock(0, '🔍', 'PISTA', 'pista', level)}
+        <div class="block-arrow">→</div>
+        ${renderBlock(1, '💭', 'SIGNIFICA QUE', 'significa', level)}
+        <div class="block-arrow">→</div>
+        ${renderBlock(2, '❤️', 'PORQUE', 'porque', level)}
+        <div class="block-arrow">→</div>
+        ${renderBlock(3, '⚡', 'ENTONCES', 'entonces', level)}
+      </div>
+    </div>
+
+    <button class="execute-btn" onclick="executeCode()" 
+      ${state.selections.includes(null) ? 'disabled' : ''}>
+      ▶️ EJECUTAR CÓDIGO
+    </button>
+
+    <div class="feedback-area" id="feedback"></div>
+  `;
+}
+
+function renderBlock(index, icon, label, key, level) {
+  const options = level.blocks[key];
+  return `
+    <div class="block-slot">
+      <div class="block-label">${icon} ${label}</div>
+      <select class="block-select" id="block${index}" onchange="selectBlock(${index}, this.value)">
+        <option value="" disabled ${state.selections[index] === null ? 'selected' : ''}>Haz clic para elegir</option>
+        ${options.map((opt, i) => `
+          <option value="${i}" ${state.selections[index] === i ? 'selected' : ''}>${opt}</option>
+        `).join('')}
+      </select>
+    </div>
+  `;
+}
+
+function renderWorldComplete(world) {
+  return `
+    <div class="world-complete show">
+      <div class="trophy">🏆</div>
+      <h2>¡Completaste ${world.name}!</h2>
+      <div class="msg">"${world.botMsg}"</div>
+      <div class="achievements">
+        ${world.achievements.map(a => `
+          <div class="achievement"><span class="check">✅</span> ${a}</div>
+        `).join('')}
+      </div>
+      ${state.currentWorld < WORLDS.length - 1 
+        ? `<button class="continue-btn" onclick="goToNextWorld()">🚀 Ir al Mundo ${state.currentWorld + 2}: ${WORLDS[state.currentWorld + 1].name}</button>`
+        : `<button class="continue-btn" onclick="showGameComplete()">🎓 Ver Resultado Final</button>`
       }
+    </div>
+  `;
+}
 
-      modal.classList.remove('hidden');
+// ======================= ACTIONS =======================
+function startGame() {
+  state.started = true;
+  render();
+}
+
+function selectWorld(i) {
+  if (!state.worldsUnlocked[i]) return;
+  state.currentWorld = i;
+  state.currentLevel = state.worldsCompleted[i] ? 0 : state.levelProgress[i].findIndex(done => !done);
+  if (state.currentLevel === -1) state.currentLevel = 0;
+  state.selections = [null, null, null, null];
+  render();
+}
+
+function selectBlock(index, value) {
+  state.selections[index] = parseInt(value);
+  // Enable/disable execute button
+  const btn = document.querySelector('.execute-btn');
+  if (btn) btn.disabled = state.selections.includes(null);
+}
+
+function toggleHint() {
+  const el = document.getElementById('hintText');
+  if (el) el.classList.toggle('show');
+}
+
+function executeCode() {
+  const world = WORLDS[state.currentWorld];
+  const level = world.levels[state.currentLevel];
+  const correct = state.selections.every((s, i) => s === level.correct[i]);
+  
+  const fb = document.getElementById('feedback');
+  
+  // Mark blocks
+  document.querySelectorAll('.block-select').forEach((sel, i) => {
+    sel.classList.remove('correct', 'incorrect');
+    sel.classList.add(state.selections[i] === level.correct[i] ? 'correct' : 'incorrect');
+  });
+
+  if (correct) {
+    if (!state.levelProgress[state.currentWorld][state.currentLevel]) {
+      state.levelProgress[state.currentWorld][state.currentLevel] = true;
+      state.totalStars++;
     }
 
-    function nextLevel() {
-      document.getElementById('result-modal').classList.add('hidden');
+    fb.className = 'feedback-area show correct';
+    fb.innerHTML = `
+      <div class="fb-icon">🎉</div>
+      <div class="fb-title">¡Código de Inferencia Correcto!</div>
+      <div class="fb-msg">${level.explanation}</div>
+      <button class="next-btn" onclick="nextLevel()">
+        ${state.currentLevel < world.levels.length - 1 ? '➡️ Siguiente Nivel' : '🏆 Completar Mundo'}
+      </button>
+    `;
+  } else {
+    fb.className = 'feedback-area show incorrect';
+    fb.innerHTML = `
+      <div class="fb-icon">🤔</div>
+      <div class="fb-title">Casi... ¡Intenta de nuevo!</div>
+      <div class="fb-msg">Revisa las pistas del cuento. Haz clic en los párrafos para resaltarlos y piensa: ¿qué siente el personaje? ¿por qué actúa así?</div>
+      <button class="next-btn" onclick="retryLevel()">🔄 Intentar de nuevo</button>
+    `;
+  }
+}
 
-      const level = LEVELS[currentLevelIndex];
-      if (!completedLevels.includes(level.id)) {
-        completedLevels.push(level.id);
-      }
+function nextLevel() {
+  const world = WORLDS[state.currentWorld];
+  if (state.currentLevel < world.levels.length - 1) {
+    state.currentLevel++;
+    state.selections = [null, null, null, null];
+    render();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  } else {
+    // World complete
+    state.worldsCompleted[state.currentWorld] = true;
+    if (state.currentWorld < WORLDS.length - 1) {
+      state.worldsUnlocked[state.currentWorld + 1] = true;
+    }
+    render();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+}
 
-      updateProgress();
+function retryLevel() {
+  state.selections = [null, null, null, null];
+  render();
+}
 
-      if (currentLevelIndex === LEVELS.length - 1) {
-        document.getElementById('world-complete-modal').classList.remove('hidden');
-      } else {
-        currentLevelIndex++;
-        renderLevel();
-        renderLevelSelector();
-      }
+function goToNextWorld() {
+  state.currentWorld++;
+  state.currentLevel = 0;
+  state.selections = [null, null, null, null];
+  render();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function showGameComplete() {
+  document.getElementById('gameCompleteOverlay').classList.add('show');
+  createConfetti();
+}
+
+function resetGame() {
+  state = {
+    started: false,
+    currentWorld: 0,
+    currentLevel: 0,
+    worldsUnlocked: [true, false, false, false, false],
+    worldsCompleted: [false, false, false, false, false],
+    levelProgress: WORLDS.map(w => w.levels.map(() => false)),
+    selections: [null, null, null, null],
+    totalStars: 0,
+    maxStars: WORLDS.reduce((s, w) => s + w.levels.length, 0)
+  };
+  document.getElementById('gameCompleteOverlay').classList.remove('show');
+  render();
+}
+
+// ---------- VOICE HELPERS ----------
+let femaleVoice = null;
+let voicesReady = false;
+
+function loadVoices() {
+  const all = window.speechSynthesis.getVoices();
+  if (!all.length) return;
+  voicesReady = true;
+
+  // Priority list: prefer female-sounding Spanish voices
+  const prefs = [
+    // Google / Chrome
+    v => /google.*español/i.test(v.name) && /female|femenin/i.test(v.name),
+    v => /google.*spanish/i.test(v.name) && /female/i.test(v.name),
+    // Microsoft / Edge female voices
+    v => /sabina|elvira|lucia|helena|dalia|irene|abril|ximena|larissa|marina/i.test(v.name) && /es[-_]/i.test(v.lang),
+    // Apple (iOS / macOS) female voices
+    v => /paulina|mónica|monica|grandma|marisol/i.test(v.name),
+    // Any explicitly female Spanish
+    v => /female|femenin/i.test(v.name) && /es[-_]/i.test(v.lang),
+    // Any Google Spanish (usually female by default)
+    v => /google.*españ|google.*spanish/i.test(v.name),
+    // Fallback: any Spanish voice
+    v => /es[-_]/i.test(v.lang),
+  ];
+
+  for (const test of prefs) {
+    const found = all.find(test);
+    if (found) { femaleVoice = found; break; }
+  }
+}
+
+if ('speechSynthesis' in window) {
+  window.speechSynthesis.onvoiceschanged = loadVoices;
+  loadVoices();                 // some browsers fill voices synchronously
+  setTimeout(loadVoices, 250);  // safety net
+}
+
+function speakStory() {
+  if (!('speechSynthesis' in window)) return;
+  window.speechSynthesis.cancel();
+
+  // Make sure voices are loaded
+  if (!voicesReady) loadVoices();
+
+  const world = WORLDS[state.currentWorld];
+  const level = world.levels[state.currentLevel];
+  const paragraphs = document.querySelectorAll('.story-text p');
+
+  // Read paragraph by paragraph so we can highlight each one
+  let idx = 0;
+
+  function readNext() {
+    if (idx >= level.story.length) {
+      paragraphs.forEach(p => p.classList.remove('highlight'));
+      return;
     }
 
-    function retry() {
-      document.getElementById('result-modal').classList.add('hidden');
-      renderLevel();
+    // Highlight current paragraph
+    paragraphs.forEach(p => p.classList.remove('highlight'));
+    if (paragraphs[idx]) {
+      paragraphs[idx].classList.add('highlight');
+      paragraphs[idx].scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
 
-    function restartGame() {
-      document.getElementById('world-complete-modal').classList.add('hidden');
-      currentLevelIndex = 0;
-      completedLevels = [];
-      renderLevel();
-      renderLevelSelector();
-      updateProgress();
+    const utterance = new SpeechSynthesisUtterance(level.story[idx]);
+    utterance.lang = 'es-ES';
+    utterance.rate = 0.82;   // slightly slower for children
+    utterance.pitch = 1.15;  // a bit higher / softer
+
+    if (femaleVoice) utterance.voice = femaleVoice;
+
+    utterance.onend = () => { idx++; readNext(); };
+    utterance.onerror = () => { idx++; readNext(); };
+
+    window.speechSynthesis.speak(utterance);
+  }
+
+  readNext();
+}
+
+function createConfetti() {
+  const colors = ['#ff6b9d', '#c471f5', '#48c6ef', '#ffd93d', '#4ade80'];
+  for (let i = 0; i < 50; i++) {
+    const el = document.createElement('div');
+    el.className = 'confetti';
+    el.style.cssText = `
+      left: ${Math.random() * 100}vw;
+      top: -20px;
+      width: ${6 + Math.random() * 8}px;
+      height: ${6 + Math.random() * 8}px;
+      background: ${colors[Math.floor(Math.random() * colors.length)]};
+      border-radius: ${Math.random() > 0.5 ? '50%' : '2px'};
+      animation: confettiFall ${2 + Math.random() * 3}s ease-out forwards;
+      animation-delay: ${Math.random() * 1}s;
+    `;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 5000);
+  }
+
+  const style = document.createElement('style');
+  style.textContent = `
+    @keyframes confettiFall {
+      0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
     }
+  `;
+  document.head.appendChild(style);
+}
 
-    function updateProgress() {
-      const progress = (completedLevels.length / LEVELS.length) * 100;
-      document.getElementById('progress-bar').style.width = `${progress}%`;
-      document.getElementById('progress-text').textContent = `${completedLevels.length}/${LEVELS.length}`;
-    }
+// ======================= PARTICLES =======================
+function createParticles() {
+  const colors = ['var(--accent-1)', 'var(--accent-2)', 'var(--accent-3)'];
+  for (let i = 0; i < 6; i++) {
+    const el = document.createElement('div');
+    el.className = 'particle';
+    el.style.cssText = `
+      left: ${Math.random() * 100}vw;
+      width: ${3 + Math.random() * 5}px;
+      height: ${3 + Math.random() * 5}px;
+      background: ${colors[i % colors.length]};
+      animation-delay: ${Math.random() * 20}s;
+      animation-duration: ${15 + Math.random() * 15}s;
+    `;
+    document.body.appendChild(el);
+  }
+}
 
-    // Close dropdowns when clicking outside
-    document.addEventListener('click', (e) => {
-      if (!e.target.closest('.block-slot')) {
-        ['pista', 'significa', 'porque', 'entonces'].forEach(type => {
-          document.getElementById(`dropdown-${type}`).classList.add('hidden');
-        });
-      }
-    });
-
-    // Load voices for speech synthesis
-    window.speechSynthesis.onvoiceschanged = () => {};
-
-    // Initialize
-    init();
-  </script>
+// ======================= INIT =======================
+createParticles();
+render();
+</script>
 </body>
 </html>
